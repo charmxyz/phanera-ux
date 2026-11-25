@@ -1,0 +1,5 @@
+# Keep local-only material out of Vercel CLI uploads (git deploys already exclude it via .gitignore).
+launch-video/
+*.mp4
+*.mov
+*.wav

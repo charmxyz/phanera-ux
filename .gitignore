@@ -44,3 +44,8 @@ next-env.d.ts
 
 # private product spec (kept locally, not published)
 docs/PRD.md
+
+# launch video workspace (scenes, voiceover, renders) - kept local, not published
+/launch-video/
+*.mp4
+*.mov

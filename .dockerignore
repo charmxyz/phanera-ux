@@ -5,3 +5,8 @@ node_modules
 !.env.example
 .claude
 *.md
+
+# Video workspace stays local (see .gitignore)
+launch-video
+*.mp4
+*.mov

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getAllPosts, getPost, getPostSlugs, SITE_URL } from "@/lib/blog";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPostDate } from "../format";
+import { CopyCodeButtons } from "./copy-code";
 
 export function generateStaticParams() {
   return getPostSlugs().map((slug) => ({ slug }));
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       description: post.description,
       url: `/blog/${post.slug}`,
       publishedTime: post.date,
+      modifiedTime: post.updated,
       siteName: "Phanera",
     },
     twitter: { card: "summary_large_image", title: post.title, description: post.description },
@@ -39,17 +41,42 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
   const at = all.findIndex((p) => p.slug === post.slug);
   // The next three posts (wrapping), so every article links to a different set.
   const related = [1, 2, 3].map((n) => all[(at + n) % all.length]).filter((p) => p && p.slug !== post.slug);
+  const url = `${SITE_URL}/blog/${post.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.description,
-    datePublished: post.date,
-    dateModified: post.date,
-    mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
-    author: { "@type": "Organization", name: "Phanera", url: SITE_URL },
-    publisher: { "@type": "Organization", name: "Phanera", url: SITE_URL, logo: `${SITE_URL}/brand/phanera-icon-512.png` },
-    keywords: post.keyword,
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.description,
+        datePublished: post.date,
+        dateModified: post.updated,
+        mainEntityOfPage: url,
+        author: { "@type": "Organization", name: "Phanera", url: SITE_URL },
+        publisher: { "@type": "Organization", name: "Phanera", url: SITE_URL, logo: `${SITE_URL}/brand/phanera-icon-512.png` },
+        keywords: post.keyword,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Phanera", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
+          { "@type": "ListItem", position: 3, name: post.title, item: url },
+        ],
+      },
+      ...(post.faq.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: post.faq.map((f) => ({
+                "@type": "Question",
+                name: f.question,
+                acceptedAnswer: { "@type": "Answer", text: f.answer },
+              })),
+            },
+          ]
+        : []),
+    ],
   };
 
   return (
@@ -62,7 +89,11 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
         <h1 className="text-3xl leading-[1.08] font-medium tracking-[-0.03em] text-balance sm:text-[2.75rem]">{post.title}</h1>
         <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">{post.description}</p>
         <p className="mt-6 font-mono text-xs text-muted-foreground">
-          <time dateTime={post.date}>{formatPostDate(post.date)}</time> · {post.readingTime} min read
+          <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+          {post.updated !== post.date && (
+            <> · Updated <time dateTime={post.updated}>{formatPostDate(post.updated)}</time></>
+          )}{" "}
+          · {post.readingTime} min read
         </p>
         {post.headings.length > 3 && (
           <nav aria-label="On this page" className="mt-10 rounded-2xl border border-border p-5">
@@ -79,7 +110,8 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
       </header>
 
       <div className="container-reading">
-        <div className="blog-prose mt-10" dangerouslySetInnerHTML={{ __html: post.html }} />
+        <div id="post-body" className="blog-prose mt-10" dangerouslySetInnerHTML={{ __html: post.html }} />
+        <CopyCodeButtons containerId="post-body" />
 
         <aside className="mt-16 rounded-2xl border border-border bg-card p-6 sm:p-8">
           <p className="font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Try it on your site</p>

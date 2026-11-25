@@ -34,12 +34,12 @@ export function Hero() {
     <section id="start" className="relative isolate flex min-h-[90vh] flex-col overflow-hidden bg-background text-foreground lg:justify-center">
       <div className="container-marketing relative z-10 pt-12 pb-0 sm:pt-24 lg:py-28">
         <div className="max-w-[540px]">
-          <p className="mb-6 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">AI user research</p>
+          <p className="mb-6 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Phanera · AI user research</p>
           <h1 className="text-[2.6rem] leading-[1.02] font-medium tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem]">
-            See your product through your users&apos; eyes.
+            AI usability testing, through your users&apos; eyes.
           </h1>
           <p className="mt-6 max-w-[460px] text-pretty text-muted-foreground sm:text-lg">
-            AI personas explore your website and attempt real tasks, so you can see what works, what doesn&apos;t, and what to improve, in minutes.
+            AI personas, synthetic users with real goals and habits, explore your website and attempt real tasks. See what works, what doesn&apos;t, and what to improve, in minutes.
           </p>
           <ExploreForm className="mt-9 max-w-lg" id="hero-url" />
           <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>
@@ -59,8 +59,8 @@ export function HowItWorks() {
   return (
     <section id="how-it-works" className="scroll-mt-16 py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="How it works" icon={MousePointerClickIcon} title="Watch how they experience your product.">
-          Each persona navigates your website in a real browser, interacting with pages and attempting to complete tasks.
+        <SectionHeading eyebrow="How it works" icon={MousePointerClickIcon} title="Watch AI personas test your product.">
+          Persona-based testing, automated: each AI persona navigates your website in a real browser, interacting with pages and attempting to complete tasks.
         </SectionHeading>
         <DashboardDemo />
         <p className="mt-4 text-center text-xs text-muted-foreground">The Phanera dashboard, testing northcart.shop, a mock store built for this demo.</p>
@@ -81,8 +81,8 @@ export function Personas() {
   return (
     <section id="product" className="scroll-mt-16 py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="AI personas" icon={UsersIcon} title="Different users. Different perspectives.">
-          Generate AI personas with different motivations and behaviours, and watch them attempt the same task on your website.
+        <SectionHeading eyebrow="AI personas" icon={UsersIcon} title="Different AI personas. Different perspectives.">
+          Generate synthetic user personas with different motivations and behaviours, and watch them attempt the same task on your website.
         </SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {EXAMPLE_PERSONAS.map((p) => (
@@ -151,7 +151,7 @@ export function Findings() {
   return (
     <section className="py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="Usability findings" icon={ClipboardCheckIcon} title="Turn observations into improvements.">
+        <SectionHeading eyebrow="Usability findings" icon={ClipboardCheckIcon} title="Turn usability findings into improvements.">
           Get prioritised usability findings, supporting evidence and suggested fixes in one shareable report.
         </SectionHeading>
         <div className="mx-auto grid max-w-5xl gap-3 md:grid-cols-3">
@@ -277,10 +277,12 @@ export function Pricing({ heading = true }: { heading?: boolean }) {
 }
 
 /* -------------------------------------------------------------------- FAQ */
-const FAQS = [
-  ["What is Phanera?", "An AI user research platform. AI personas attempt real tasks on your website in real browsers, and Phanera turns their sessions into research insights: task outcomes, session replays and prioritised usability findings."],
+export const FAQS = [
+  ["What is Phanera?", "Phanera is an AI usability testing platform. AI personas attempt real tasks on your website in real browsers, and Phanera turns their sessions into research insights: task outcomes, session replays and prioritised usability findings."],
   ["How does it work?", "Add your URL and a user task, like \u201ccan a new visitor find pricing?\u201d. Phanera analyses your website, suggests AI personas and sends each one through the task. An independent review of every session produces the research insights."],
-  ["Are the personas real people?", "No. AI personas are simulated users with distinct motivations and behaviours. They surface usability issues early and cheaply, and complement rather than replace research with real customers."],
+  ["Are the personas real people?", "No. AI personas are synthetic users with distinct motivations and behaviours. They surface usability issues early and cheaply, and complement rather than replace research with real customers."],
+  ["What is persona-based testing?", "Persona-based testing means testing your product from the point of view of specific user personas, each with their own goal, context and patience, instead of one generic tester. Phanera automates it: every AI persona attempts the same task, so you can see which kinds of users succeed and which get stuck."],
+  ["How do I create an AI persona?", "Paste your website's URL into Phanera and it suggests AI personas based on your pages. You can edit them or describe your own: give each one a goal, the context they arrive in, how they behave and how patient they are. If you already have user personas from research, paste in their details."],
   ["Does it cover AI assistants too?", "Yes. Every usability test includes an AI assistant persona, plus an AI accessibility report on whether assistants can find, read and use your pages."],
   ["Can I test any website?", "Any public website. Logged-in pages, localhost and private networks aren't supported, and AI personas never buy anything or submit forms that change data."],
   ["How long does a usability test take?", "Usually a few minutes. You can follow each AI persona live while it works."],
@@ -291,7 +293,7 @@ export function FAQ() {
   return (
     <section className="py-24">
       <div className="container-reading">
-        <SectionHeading eyebrow="FAQ" title="Questions, answered." />
+        <SectionHeading eyebrow="FAQ" title="AI usability testing, answered." />
         <Accordion className="w-full">
           {FAQS.map(([q, a]) => (
             <AccordionItem key={q} value={q}>

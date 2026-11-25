@@ -1,9 +1,10 @@
 ---
 title: "Usability Testing Template: Plan, Script, Checklist and Report"
-description: "A free usability testing template kit: test plan, session script, note sheet, checklist, SUS questionnaire and a summative report, with tips for choosing the right one."
+description: "A free usability testing template kit: test plan, usability test script, note sheet, checklist, SUS questionnaire with a scoring guide, and a summative report template."
 date: 2026-11-17
+updated: 2026-11-25
 keyword: "usability testing template"
-readingTime: 10
+readingTime: 12
 ---
 
 A usability testing template is a fill-in-the-blanks document that keeps a test consistent from planning to report. Most teams need more than one: a **test plan** to agree what you are testing, a **session script** so every participant hears the same thing, a **note sheet** to capture what happened, a **checklist** so nothing is forgotten on the day, and a **report** that turns it all into decisions.
@@ -80,9 +81,9 @@ SUCCESS LOOKS LIKE
 
 The hardest section is the tasks. Our guide to [usability testing scenarios](/blog/usability-testing-scenarios) has a template for writing them, with good and bad examples.
 
-## 2. Session script template
+## 2. Usability test script template (sample script)
 
-A script keeps sessions consistent, especially when more than one person facilitates. Read the opening word for word, then use the rest as a guide.
+A usability test script keeps sessions consistent, especially when more than one person facilitates. This sample script covers a 30 to 45 minute moderated session. Read the opening word for word, then use the rest as a guide.
 
 ```text
 INTRO (about 3 minutes)
@@ -161,7 +162,7 @@ AFTER
 
 The piloting step is the one teams skip most often, and it costs the most. A task that is worded badly, or impossible on the test build, can waste a whole day of sessions.
 
-## 5. SUS questionnaire
+## 5. SUS questionnaire template and scoring guide
 
 The System Usability Scale (SUS) is the most widely used post-test questionnaire. It gives you one number from 0 to 100 that you can compare across rounds and products. Use it in summative tests, straight after the last task.
 
@@ -178,9 +179,52 @@ Participants rate each statement from 1 (strongly disagree) to 5 (strongly agree
 9. I felt very confident using the system.
 10. I needed to learn a lot of things before I could get going with this system.
 
-**Scoring.** For odd-numbered items, subtract 1 from the answer. For even-numbered items, subtract the answer from 5. Add the ten results and multiply by 2.5. An average score across many studies is about 68, so treat anything well below that as a sign of real problems.
-
 You can replace "system" with "website" or your product name. Don't change anything else, or your score is no longer comparable with other SUS results.
+
+### How to calculate a SUS score
+
+1. For each **odd-numbered** item (1, 3, 5, 7, 9), subtract 1 from the answer.
+2. For each **even-numbered** item (2, 4, 6, 8, 10), subtract the answer from 5.
+3. Add the ten results. You get a number from 0 to 40.
+4. Multiply by 2.5 to get the SUS score, from 0 to 100.
+5. Average the scores of all participants for the round.
+
+**Worked example.** One participant answers 4, 2, 4, 1, 4, 2, 5, 2, 4, 2.
+
+| Item | Answer | Calculation | Result |
+|---|---|---|---|
+| 1 | 4 | 4 − 1 | 3 |
+| 2 | 2 | 5 − 2 | 3 |
+| 3 | 4 | 4 − 1 | 3 |
+| 4 | 1 | 5 − 1 | 4 |
+| 5 | 4 | 4 − 1 | 3 |
+| 6 | 2 | 5 − 2 | 3 |
+| 7 | 5 | 5 − 1 | 4 |
+| 8 | 2 | 5 − 2 | 3 |
+| 9 | 4 | 4 − 1 | 3 |
+| 10 | 2 | 5 − 2 | 3 |
+| **Total** | | | **32** |
+
+32 × 2.5 = a SUS score of **80**.
+
+**In a spreadsheet**, put each participant on a row with their ten answers in columns B to K, and use this formula in column L:
+
+```text
+=((B2-1)+(5-C2)+(D2-1)+(5-E2)+(F2-1)+(5-G2)+(H2-1)+(5-I2)+(J2-1)+(5-K2))*2.5
+```
+
+### What is a good SUS score?
+
+The average SUS score across hundreds of published studies is about **68**. Jeff Sauro and James Lewis's curved grading scale turns scores into letter grades:
+
+| SUS score | Grade | What it means |
+|---|---|---|
+| 80.8 and above | A | Excellent: roughly the top 10% of products |
+| 68 to 80.7 | C to A− | Average to good |
+| 51.7 to 67.9 | D to C | Below average: expect problems to show up in support and conversion |
+| Below 51.7 | F | Poor: roughly the bottom 15%. Fix the basics first |
+
+Three mistakes to avoid: SUS is **not a percentage**, so a score of 68 does not mean "68% usable"; never average the raw answers without reversing the even items; and with fewer than about a dozen participants, treat the score as a rough signal rather than a benchmark.
 
 ## 6. Usability testing report templates
 
@@ -253,6 +297,14 @@ Formative testing finds problems during design, with small groups and quick iter
 ### Is there a usability testing template for Excel or Google Sheets?
 
 The note sheet and the results tables above work as spreadsheets: copy the column headings into the first row. Keep the plan, script and report in a document, where longer text is easier to read and comment on.
+
+### How do you score a SUS questionnaire?
+
+Subtract 1 from each odd-numbered answer, subtract each even-numbered answer from 5, add the ten results and multiply by 2.5. That gives a score from 0 to 100. The average across many studies is about 68.
+
+### Do you have a usability test script template?
+
+Yes. The sample script above covers the introduction to read word for word, warm-up questions, how to run each task without leading the participant, and wrap-up questions. It fits a 30 to 45 minute moderated session, and works for unmoderated tests if you turn the intro and tasks into on-screen instructions.
 
 ### What is the 5-user rule in usability testing?
 

@@ -1,12 +1,15 @@
 ---
-title: "How to Create a User Persona (With Free Template)"
-description: "How to create a user persona in seven practical steps, from research to synthesis, plus a free user persona template you can copy and a filled-in example."
+title: "How to Create a User Persona (Free Template and Example)"
+description: "How to create a persona in seven practical steps, plus a free user persona template you can copy or download, a filled-in example, and how to turn it into an AI persona."
 date: 2026-11-07
+updated: 2026-11-25
 keyword: "how to create a user persona"
 readingTime: 10
 ---
 
 To create a user persona, gather evidence about real users (interviews, usability tests, support tickets, analytics), look for patterns in their goals and behaviour, group people who act alike, then write each group up as one specific person with a goal, context, motivation, frustrations and level of patience. Finally, check it with the team and use it to plan research and design decisions. That is how to create a user persona in one paragraph. The rest of this guide walks through each step, gives you a copyable user persona template, and shows a filled-in example.
+
+**Free user persona template:** [jump to the template](#free-user-persona-template) to copy it, or [download it as a Markdown file](/templates/user-persona-template.md). It pastes cleanly into Notion, Google Docs, Confluence or a Figma text block.
 
 If you are new to the idea, start with [what is a user persona](/blog/what-is-a-user-persona) for the definition and the main types.
 
@@ -110,9 +113,9 @@ A persona earns its place when it changes what you build or test. Practical ways
 - Review new designs by asking what each primary persona would do in the first ten seconds.
 - Add a date and an owner to each persona, and revisit them at least once a year, or whenever research contradicts them.
 
-## User persona template
+## Free user persona template
 
-Copy this user persona template into your docs tool, design file or wiki. Every field has a short prompt to help you fill it in. Delete any field that does not help your team make decisions.
+Copy this free user persona template, or [download it](/templates/user-persona-template.md), into your docs tool, design file or wiki. Every field has a short prompt to help you fill it in. Delete any field that does not help your team make decisions.
 
 ```markdown
 ## Persona: [Name], the [short descriptor]
@@ -241,6 +244,14 @@ There is no fixed number, but five to eight interviews per likely segment is a c
 ### What should a user persona template include?
 
 At minimum: a goal, context, behaviour, frustrations, patience and design implications. A quote, trigger, success criteria and a note of your evidence make it more useful.
+
+### How do I create an AI persona?
+
+Start from a user persona like the one above and keep only what changes behaviour: the goal, the context they arrive in, how they browse and decide, what frustrates them and how patient they are. Write it as a short structured profile rather than a backstory, make the patience explicit, give it one concrete task, and run it against your product. In [Phanera](/), you paste your website's URL and it suggests AI personas from your pages, or you can paste in your own persona's details. Our guide to [what an AI persona is](/blog/what-is-an-ai-persona) covers how to write a good one, and [persona-based testing](/blog/persona-based-testing) explains how to test with several at once.
+
+### Is there a free user persona template?
+
+Yes. The [user persona template](#free-user-persona-template) on this page is free to copy or [download](/templates/user-persona-template.md), with no sign-up. It includes every field above with a short prompt, and a filled-in example below it.
 
 ### Should personas include a photo and demographics?
 

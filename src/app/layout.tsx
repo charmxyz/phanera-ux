@@ -9,9 +9,12 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.phanera.com"),
-  title: { default: "Phanera — See your product through your users' eyes", template: "%s · Phanera" },
+  title: { default: "Phanera — AI Usability Testing with Synthetic User Personas", template: "%s · Phanera" },
   description:
-    "AI personas explore your website and attempt real tasks, so you can see what works, what doesn't, and what to improve, in minutes.",
+    "Phanera is AI usability testing with synthetic user personas. AI personas attempt real tasks on your website and show what to fix, in minutes. Start free.",
+  applicationName: "Phanera",
+  openGraph: { type: "website", siteName: "Phanera", locale: "en_GB" },
+  twitter: { card: "summary" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

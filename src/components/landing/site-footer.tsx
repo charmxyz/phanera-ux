@@ -11,7 +11,9 @@ export function SiteFooter() {
       <div className="container-marketing flex flex-col gap-6 pt-14 sm:flex-row sm:items-start sm:justify-between">
         <div className="grid gap-2">
           <Logo />
-          <p className="text-sm text-muted-foreground">See your product through your users&apos; eyes.</p>
+          <p className="max-w-xs text-sm text-pretty text-muted-foreground">
+            Phanera is AI usability testing: AI personas use your website and show you what to fix.
+          </p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" aria-label="Footer">
           <Link href="/#product" className="hover:text-foreground">Product</Link>

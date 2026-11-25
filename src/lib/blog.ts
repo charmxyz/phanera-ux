@@ -13,11 +13,18 @@ export type PostMeta = {
   title: string;
   description: string;
   date: string;
+  /** Last substantive edit; defaults to `date`. */
+  updated: string;
   keyword: string;
   readingTime: number;
 };
 
-export type Post = PostMeta & { html: string; headings: { id: string; text: string }[] };
+export type Post = PostMeta & {
+  html: string;
+  headings: { id: string; text: string }[];
+  /** Question/answer pairs from the post's "## FAQ" section, for FAQPage structured data. */
+  faq: { question: string; answer: string }[];
+};
 
 function parseFrontmatter(source: string): { data: Record<string, string>; body: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source);
@@ -39,6 +46,7 @@ function readPost(slug: string) {
     title: data.title ?? slug,
     description: data.description ?? "",
     date: data.date ?? "",
+    updated: data.updated || data.date || "",
     keyword: data.keyword ?? "",
     readingTime: Number(data.readingTime) || Math.max(1, Math.round(body.split(/\s+/).length / 230)),
   };
@@ -67,6 +75,28 @@ const slugify = (text: string) =>
     .replace(/[^a-z0-9\s-]/g, "")
     .trim()
     .replace(/\s+/g, "-");
+
+/** Markdown inline syntax to plain text, for structured data. */
+const plainText = (md: string) =>
+  md
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|\*|_|`)(.+?)\1/g, "$2")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Reads "### Question" + answer paragraphs from the "## FAQ" section, if the post has one. */
+function extractFaq(body: string): Post["faq"] {
+  const section = /^## (?:FAQ|Frequently asked questions)\s*$([\s\S]*?)(?=^## |(?![\s\S]))/im.exec(body);
+  if (!section) return [];
+  return section[1]
+    .split(/^### /m)
+    .slice(1)
+    .map((block) => {
+      const [question, ...rest] = block.split(/\r?\n/);
+      return { question: plainText(question), answer: plainText(rest.join("\n")) };
+    })
+    .filter((f) => f.question && f.answer);
+}
 
 export function getPost(slug: string): Post | null {
   if (!getPostSlugs().includes(slug)) return null;
@@ -98,5 +128,5 @@ export function getPost(slug: string): Post | null {
     },
   });
   const html = marked.parse(body, { async: false });
-  return { ...meta, html, headings };
+  return { ...meta, html, headings, faq: extractFaq(body) };
 }

@@ -27,7 +27,7 @@ Each simulated user is an AI persona: a short description with a goal, a motivat
 - **Technical evaluator:** checking it works with their stack. Goes looking for docs, integrations and specifics.
 - **AI assistant:** answering a user's question about your product. Reads page structure and text, not visuals.
 
-The persona shapes which links the agent prefers, how far it is willing to dig and when it gives up. If you want to go deeper on how these are built, see [what is an AI persona](/blog/what-is-an-ai-persona).
+The persona shapes which links the agent prefers, how far it is willing to dig and when it gives up. If you want to go deeper on how these are built, see [what is an AI persona](/blog/what-is-an-ai-persona). Running several of these personas through the same task and comparing them is known as [persona-based testing](/blog/persona-based-testing).
 
 ### 3. Attempting the task in a real browser
 

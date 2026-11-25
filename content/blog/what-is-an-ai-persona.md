@@ -87,7 +87,7 @@ A typical workflow looks like this:
 5. **Review the sessions.** Did the persona complete the task? Where did it hesitate, backtrack or give up?
 6. **Turn patterns into findings.** If several personas struggle at the same point, that is a strong signal. Findings should be specific and fixable: "Pricing is two clicks deep" or "Main button is hard to spot on mobile".
 
-This is covered in more depth in our article on [AI usability testing](/blog/ai-usability-testing).
+This is covered in more depth in our article on [AI usability testing](/blog/ai-usability-testing). Comparing how different personas get on with the same task is the core of [persona-based testing](/blog/persona-based-testing).
 
 ### What AI personas are good at catching
 

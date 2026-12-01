@@ -39,7 +39,7 @@ export function Hero() {
             See your product through your users&apos; eyes.
           </h1>
           <p className="mt-6 max-w-[460px] text-pretty text-muted-foreground sm:text-lg">
-            AI personas, synthetic users with real goals and habits, explore your website and attempt real tasks. See what works, what doesn&apos;t, and what to improve, in minutes.
+            AI personas explore your website and attempt real tasks, so you can see what works, what doesn&apos;t, and what to improve, in minutes.
           </p>
           <ExploreForm className="mt-9 max-w-lg" id="hero-url" />
           <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>

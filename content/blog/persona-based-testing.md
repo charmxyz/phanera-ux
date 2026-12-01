@@ -76,6 +76,8 @@ Task: [the exact wording given to the tester or AI persona]
 
 Make patience explicit. It changes results more than any demographic detail, and it is the field most often left out.
 
+If a persona depends on a specific condition, such as using a phone, make that condition part of the profile and of how the session is run, not just a line in the task. Our guide to [mobile usability testing](/blog/mobile-usability-testing) has a mobile version of this profile and five mobile personas to copy.
+
 ### 3. Give every persona the same core task
 
 Run one shared task across all personas, so you can compare them directly. "Find out whether this product would work for you, and what it would cost" works for most websites. You can add a persona-specific task afterwards, such as "check whether it integrates with your accounting software" for the technical evaluator, but the shared task is where the comparison comes from.

@@ -36,7 +36,7 @@ export function Hero() {
         <div className="max-w-[540px]">
           <p className="mb-6 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Phanera · AI user research</p>
           <h1 className="text-[2.6rem] leading-[1.02] font-medium tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem]">
-            AI usability testing, through your users&apos; eyes.
+            See your product through your users&apos; eyes.
           </h1>
           <p className="mt-6 max-w-[460px] text-pretty text-muted-foreground sm:text-lg">
             AI personas, synthetic users with real goals and habits, explore your website and attempt real tasks. See what works, what doesn&apos;t, and what to improve, in minutes.

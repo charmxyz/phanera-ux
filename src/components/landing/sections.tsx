@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { buttonVariants } from "@/components/ui/button";
 import { AntAvatar } from "@/components/ants/pixel-ant";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { AntMarch } from "./ants/ant-march";
 import { DashboardDemo } from "./demo/dashboard-demo";
 import { ReplayDemo, SessionDemo } from "./demo/session-demo";
@@ -221,7 +222,7 @@ const TIERS = [
     features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Screenshots of every step", "Pay by card or PayPal"],
   },
   {
-    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: "mailto:phaneracom@gmail.com", available: true,
+    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: `mailto:${CONTACT_EMAIL}`, available: true,
     features: ["Higher usage limits", "Custom deployment requirements", "Advanced integrations", "Team features"],
   },
 ];

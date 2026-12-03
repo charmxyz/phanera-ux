@@ -54,7 +54,11 @@ export function desktopUnlessAsked(personas: Persona[], testGoal?: string): Pers
 
 // ---- Browser agent step -----------------------------------------------------
 export const AgentStepSchema = z.object({
-  observation: z.string().describe("What you see on the current page that matters for your goal (1-2 sentences)"),
+  observation: z
+    .string()
+    .describe(
+      "What you see on the current page that matters for your goal (1-2 sentences). Include any specific details you will need later (names, numbers, list items, stages): this note is your only memory of this page once you leave it.",
+    ),
   reasoning: z.string().describe("Why you are taking the next action, in your persona's voice (1-2 sentences)"),
   action: z.enum(["click", "hover", "type", "select", "scroll_down", "scroll_up", "go_back", "navigate", "finish", "give_up"]),
   element_ref: z.number().nullable().describe("The [ref] number of the element for click/hover/type/select, else null"),

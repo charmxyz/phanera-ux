@@ -484,7 +484,10 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       const after = await shoot();
       await recordSafely({ step: i, action: decision.action, target: targetDesc ?? null, url: page.url(), result, reasoning: decision.reasoning, observation: decision.observation, error }, after);
       console.log(`${tag} step ${i} ${decision.action}${error ? " (error)" : ""} · look ${lookMs}ms · decide ${decideMs}ms · act ${stepTime() - lookMs - decideMs}ms`);
-      history.push(`${i}. ${decision.action}${targetDesc ? ` ${targetDesc}` : ""} → ${error ? `ERROR: ${error}` : `${result !== "ok" ? `${result} ` : ""}now at ${page.url()}`}`);
+      // The note is the persona's only memory of what earlier pages showed (stages, prices,
+      // names). Without it, a task like "open X, read its stages, go back" loops forever.
+      const saw = decision.observation?.trim() ? ` (you noted: ${decision.observation.trim().slice(0, 400)})` : "";
+      history.push(`${i}.${saw} ${decision.action}${targetDesc ? ` ${targetDesc}` : ""} → ${error ? `ERROR: ${error}` : `${result !== "ok" ? `${result} ` : ""}now at ${page.url()}`}`);
     }
   } catch (e) {
     if (killed === "stopped" || cfg.signal?.aborted) {

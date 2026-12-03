@@ -151,6 +151,7 @@ export const browserAgentPrompt = {
             `You have at most ${input.maxActions} actions. Finish as soon as you can answer the task with evidence, or give up if you are genuinely stuck — that is a valid, useful result.`,
           ]),
       "Some menus and dropdowns open on hover, not on click: if clicking one shows nothing, use the hover action on it, then pick the item you want.",
+      "Your previous actions include what you noted on each page. That is your memory: trust it, and don't reopen a page or popup to re-read something you already noted.",
       "",
       "Safety rules (non-negotiable):",
       `- Stay on ${input.allowedDomain} and its subdomains.`,

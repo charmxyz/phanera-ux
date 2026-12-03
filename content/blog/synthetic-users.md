@@ -118,7 +118,7 @@ Here is a practical way to fit synthetic user research into a normal product cyc
 
 ### 1. Start from real knowledge
 
-Base your personas on what you already know from customers: support tickets, sales calls, analytics, past interviews. If you have none of that yet, say so, and treat your personas as explicit guesses to be tested.
+Base your personas on what you already know from customers: support tickets, sales calls, analytics, past interviews. If you have none of that yet, say so, and treat your personas as explicit guesses to be tested. If you have worked in your customers' industry yourself, that experience counts. Our guide to [testing a B2B prototype](/blog/b2b-prototype-testing) shows how to turn it into personas for users who are hard to recruit.
 
 ### 2. Write concrete tasks, not opinion questions
 

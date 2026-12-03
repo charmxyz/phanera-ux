@@ -23,8 +23,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <AntAvatar seed="login" size={40} className="mx-auto mb-2" />
-          <CardTitle className="text-lg">Continue with email</CardTitle>
-          <CardDescription>Enter your email and we&apos;ll send you a secure sign-in link.</CardDescription>
+          <CardTitle className="text-lg">Sign in or create your account</CardTitle>
+          <CardDescription>Enter your email and we&apos;ll send you a secure link. New here? It creates your free account.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <Suspense fallback={<div className="h-36" />}>

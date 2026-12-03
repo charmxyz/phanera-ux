@@ -71,7 +71,8 @@ function extract(url: string, status: number, html: string, domain: string): Ext
   const unlabelledButtons = $("button").filter(
     (_, el) => !$(el).text().trim() && !$(el).attr("aria-label") && !$(el).attr("aria-labelledby") && !$(el).attr("title"),
   ).length;
-  const unlabelledInputs = $("input:not([type=hidden]):not([type=submit]), textarea, select").filter((_, el) => {
+  // Disabled controls can't be filled in, and markdown task lists render as disabled checkboxes.
+  const unlabelledInputs = $("input:not([type=hidden]):not([type=submit]):not([disabled]), textarea:not([disabled]), select:not([disabled])").filter((_, el) => {
     const id = $(el).attr("id");
     return !$(el).attr("aria-label") && !$(el).attr("aria-labelledby") && !(id && $(`label[for="${id}"]`).length) && !$(el).closest("label").length;
   }).length;

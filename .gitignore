@@ -49,3 +49,6 @@ docs/PRD.md
 /launch-video/
 *.mp4
 *.mov
+
+# private ops: production user analysis scripts + guide (kept local, never published)
+/ops/

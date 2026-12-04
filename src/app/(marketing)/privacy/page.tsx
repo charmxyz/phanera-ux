@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "10 November 2026";
+const UPDATED = "4 December 2026";
 
 export default function Page() {
   return (
@@ -43,6 +43,11 @@ export default function Page() {
             <strong>Technical data:</strong> standard server logs (IP address, browser type, timestamps), kept to operate and
             secure the service.
           </li>
+          <li>
+            <strong>Analytics data:</strong> which pages you visit on our site, how you got there (for example a search
+            engine or a link), your device and browser type, and your approximate location (country or city). We collect
+            this with Google Analytics.
+          </li>
         </ul>
         <h3>Payment information</h3>
         <p>
@@ -57,6 +62,7 @@ export default function Page() {
           <li>To send essential service emails, such as sign-in links and billing notices.</li>
           <li>To keep the service secure, prevent abuse and fix problems.</li>
           <li>To reply when you contact us.</li>
+          <li>To understand how people find and use our site, so we can improve it.</li>
         </ul>
         <p>We do not sell your personal information, and we do not use your test data to advertise to you.</p>
 
@@ -69,6 +75,7 @@ export default function Page() {
           <li><strong>Anthropic:</strong> AI models that power personas, analysis and reports. Page content, tasks and screenshots are sent to Anthropic to generate results.</li>
           <li><strong>Railway and Daytona:</strong> background job and sandboxed browser infrastructure.</li>
           <li><strong>PayPal and Stripe:</strong> payment processing.</li>
+          <li><strong>Google Analytics:</strong> website analytics. Google processes this data on our behalf and may process it outside the UK and EU.</li>
         </ul>
         <p>
           We may also disclose information if the law requires it, or to protect the rights, safety or property of
@@ -90,8 +97,16 @@ export default function Page() {
 
         <h2>Cookies</h2>
         <p>
-          We use only the cookies needed to keep you signed in and to remember preferences such as your theme. We do not
-          use advertising or third-party tracking cookies.
+          We use cookies to keep you signed in and to remember preferences such as your theme. We also use Google
+          Analytics cookies (named <code>_ga</code> and <code>_ga_*</code>) to count visits and see how people use our
+          site. These cookies do not tell us who you are, and we do not use advertising cookies.
+        </p>
+        <p>
+          You can block or delete cookies in your browser settings, or install Google&apos;s{" "}
+          <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener noreferrer">
+            Google Analytics opt-out browser add-on
+          </a>
+          . Analytics data is kept for up to 14 months.
         </p>
 
         <h2>How long we keep data</h2>

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     url: "/",
-    title: "Phanera — AI Usability Testing with Personalised User Personas",
+    title: "Phanera: AI Usability Testing with Personalised User Personas",
     description: "AI personas attempt real tasks on your website in a real browser and show you what to fix, in minutes.",
   },
 };

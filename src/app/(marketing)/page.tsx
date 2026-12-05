@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     url: "/",
-    title: "Phanera — AI Usability Testing with Synthetic User Personas",
+    title: "Phanera — AI Usability Testing with Personalised User Personas",
     description: "AI personas attempt real tasks on your website in a real browser and show you what to fix, in minutes.",
   },
 };
@@ -38,7 +38,7 @@ const jsonLd = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description:
-        "AI usability testing with synthetic user personas. AI personas attempt real tasks on your website in a real browser and report prioritised usability findings with session replays.",
+        "AI usability testing with personalised user personas. AI personas attempt real tasks on your website in a real browser and report prioritised usability findings with session replays.",
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
         { "@type": "Offer", name: "Free", price: "0", priceCurrency: "GBP" },

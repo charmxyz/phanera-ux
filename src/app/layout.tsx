@@ -14,9 +14,9 @@ const loadGoogleTag = process.env.NODE_ENV === "production";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.phanera.com"),
-  title: { default: "Phanera — AI Usability Testing with Synthetic User Personas", template: "%s · Phanera" },
+  title: { default: "Phanera — AI Usability Testing with Personalised User Personas", template: "%s · Phanera" },
   description:
-    "Phanera is AI usability testing with synthetic user personas. AI personas attempt real tasks on your website and show what to fix, in minutes. Start free.",
+    "Phanera is AI usability testing with personalised user personas. AI personas attempt real tasks on your website and show what to fix, in minutes. Start free.",
   applicationName: "Phanera",
   openGraph: { type: "website", siteName: "Phanera", locale: "en_GB" },
   twitter: { card: "summary" },

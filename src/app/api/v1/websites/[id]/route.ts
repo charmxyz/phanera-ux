@@ -6,6 +6,7 @@ import { apiError, apiJson, withApiKey } from "@/lib/api/respond";
 
 const Goals = z.array(z.string()).catch([]);
 const Personas = z.array(PersonaSchema).catch([]);
+const Summary = z.object({ product_description: z.string().optional(), website_type: z.string().optional() }).nullable().catch(null);
 
 /**
  * One website: its analysis status (poll this while it scans), and once analysed, the
@@ -26,6 +27,8 @@ export const GET = withApiKey(async (_request, { userId }, ctx: RouteContext<"/a
     url: w.url,
     domain: w.domain,
     title: w.title,
+    description: Summary.parse(w.summary)?.product_description ?? w.description,
+    type: Summary.parse(w.summary)?.website_type ?? null,
     status: w.discovery_status,
     error: w.discovery_error,
     lastScannedAt: w.last_scanned_at,

@@ -24,6 +24,7 @@ export const GET = withApiKey(async (request, { userId }) => {
       title: t.title,
       goal: t.goal,
       status: t.status,
+      websiteId: t.website_id,
       domain: domainOf.get(t.website_id) ?? null,
       createdAt: t.created_at,
       completedAt: t.completed_at,

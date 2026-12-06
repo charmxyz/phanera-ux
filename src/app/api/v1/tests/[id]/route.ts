@@ -28,7 +28,7 @@ export const GET = withApiKey(async (_request, { userId }, ctx: RouteContext<"/a
   if (!t) return apiError(404, "not_found", "Test not found.");
 
   const [{ data: website }, { data: sessions }, { data: personas }, { data: findings }] = await Promise.all([
-    db.from("websites").select("url, domain").eq("id", t.website_id).eq("user_id", userId).maybeSingle(),
+    db.from("websites").select("id, url, domain").eq("id", t.website_id).eq("user_id", userId).maybeSingle(),
     db
       .from("sessions")
       .select("id, persona_id, status, outcome, action_count, current_activity, duration_ms")
@@ -50,7 +50,7 @@ export const GET = withApiKey(async (_request, { userId }, ctx: RouteContext<"/a
     status: t.status,
     stopping: Boolean(t.cancel_requested_at) && ["queued", "running", "evaluating"].includes(t.status),
     error: t.error,
-    website: website ? { url: website.url, domain: website.domain } : null,
+    website: website ? { id: website.id, url: website.url, domain: website.domain } : null,
     createdAt: t.created_at,
     startedAt: t.started_at,
     completedAt: t.completed_at,

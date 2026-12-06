@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "smoke:discovery": "tsx --conditions=react-server scripts/smoke-discovery.ts",
     "smoke:browser": "tsx --conditions=react-server scripts/smoke-browser.ts",
+    "smoke:claude": "tsx --conditions=react-server --env-file=.env.local scripts/smoke-claude.ts",
     "worker": "tsx --conditions=react-server scripts/worker.ts"
   },
   "dependencies": {

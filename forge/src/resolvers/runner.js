@@ -16,16 +16,23 @@ const resolver = new Resolver();
 // Storage key for the project findings were last filed into (pre-selected next time).
 const LAST_PROJECT = 'last-project-id';
 
+// Storage key for the website each person is working on, so the page opens on it next time.
+const currentWebsiteKey = (accountId) => `current-website-${accountId}`;
+
 // Phanera ids are UUIDs. Checking the shape keeps ids from being used to build other paths.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const badId = { ok: false, code: 'invalid_request', message: 'That item could not be found.' };
 
-/** Account summary, recent websites and recent tests: everything the start screen shows. */
-resolver.define('getOverview', async () => {
-  const [me, websites, tests] = await Promise.all([
+/**
+ * Account summary, websites, recent tests, and the website this person last worked on:
+ * everything the start screen shows.
+ */
+resolver.define('getOverview', async ({ context }) => {
+  const [me, websites, tests, currentWebsiteId] = await Promise.all([
     phaneraRequest('/api/v1/me'),
     phaneraRequest('/api/v1/websites'),
-    phaneraRequest('/api/v1/tests?limit=8'),
+    phaneraRequest('/api/v1/tests?limit=30'),
+    context.accountId ? kvs.get(currentWebsiteKey(context.accountId)) : null,
   ]);
   if (!me.ok) return me;
   return {
@@ -34,8 +41,16 @@ resolver.define('getOverview', async () => {
       account: me.data,
       websites: websites.ok ? websites.data.websites : [],
       tests: tests.ok ? tests.data.tests : [],
+      currentWebsiteId: currentWebsiteId ?? null,
     },
   };
+});
+
+/** Remembers which website this person is working on (the page opens on it next time). */
+resolver.define('setCurrentWebsite', async ({ payload, context }) => {
+  if (!UUID.test(payload?.id ?? '') || !context.accountId) return badId;
+  await kvs.set(currentWebsiteKey(context.accountId), payload.id);
+  return { ok: true, data: null };
 });
 
 /** Adds a website by URL (or reuses an analysed one) and starts its analysis if needed. */
@@ -51,14 +66,18 @@ resolver.define('getWebsite', async ({ payload }) => {
   return phaneraRequest(`/api/v1/websites/${payload.id}`);
 });
 
-/** Starts a test with a task (goal) and the chosen personas. */
+/**
+ * Starts a test with the chosen personas: either with a task (`goal`, 1 credit) or, with
+ * `mode: 'explore'`, letting them roam the site looking for problems (3 credits).
+ */
 resolver.define('startTest', async ({ payload }) => {
   if (!UUID.test(payload?.websiteId ?? '')) return badId;
   if (!Array.isArray(payload?.personas)) return { ok: false, code: 'invalid_request', message: 'Select at least one persona.' };
-  return phaneraRequest('/api/v1/tests', {
-    method: 'POST',
-    body: { websiteId: payload.websiteId, goal: payload.goal, personas: payload.personas },
-  });
+  const body =
+    payload.mode === 'explore'
+      ? { websiteId: payload.websiteId, mode: 'explore', personas: payload.personas }
+      : { websiteId: payload.websiteId, goal: payload.goal, personas: payload.personas };
+  return phaneraRequest('/api/v1/tests', { method: 'POST', body });
 });
 
 /** A test's live state: each persona's progress and, when done, the findings summary. */

@@ -1,10 +1,11 @@
 /**
  * Full-page Phanera screen in Jira (top bar: Apps → Phanera).
  *
- * The flow is a small state machine with four screens:
- *   home      paste a URL (or pick a recent website / test)
- *   scanning  Phanera reads the site; we poll its status and show the stage
- *   setup     pick the user task and the personas, then start the test
+ * The flow is a small state machine with three screens:
+ *   home      a returning user lands on the website they work on: a new test form for it
+ *             (explore, or a task, plus personas) and its past tests. Switching website and
+ *             adding another are secondary. A first-time user lands on "paste your site's URL".
+ *   scanning  Phanera reads a newly added site; we poll its status and show the stage
  *   running   live status of each persona; when done, the conclusion and findings
  *
  * All data comes from the resolver functions in src/resolvers/runner.js.
@@ -38,9 +39,12 @@ import { invoke, view } from '@forge/bridge';
 // invocation plus one API call, so don't go much faster than this.
 const POLL_MS = 4000;
 
-const SCANNING = ['queued', 'fetching', 'discovering', 'extracting', 'analysing'];
 const TEST_RUNNING = ['queued', 'running', 'evaluating'];
+const ANALYSED = ['complete', 'partial'];
 const CUSTOM_TASK = '__custom__';
+
+// What each kind of test costs in Phanera credits (matches Phanera's TEST_CREDITS).
+const CREDITS = { explore: 3, goal: 1 };
 
 /** Calls a resolver and unwraps `{ ok, data }`, throwing a readable error otherwise. */
 async function call(name, payload) {
@@ -70,6 +74,8 @@ function usePolling(fn, active) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const siteName = (w) => w?.title || w?.domain || 'Website';
+const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
 
 // ---------------------------------------------------------------------------------------
 // App: owns which screen is showing and the ids passed between screens.
@@ -78,47 +84,43 @@ const App = () => {
   const [screen, setScreen] = useState({ name: 'home' });
   const go = useCallback((name, props = {}) => setScreen({ name, ...props }), []);
 
+  // Jira already shows the app's name above the page, so screens start with their own heading.
   return (
     <Box padding="space.300">
-      <Stack space="space.300">
-        <Stack space="space.050">
-          <Heading as="h1">Phanera</Heading>
-          <Text>AI personas test your website in real browsers and report what gets in their way.</Text>
-        </Stack>
-        {screen.name === 'home' && <Home go={go} />}
-        {screen.name === 'scanning' && <Scanning websiteId={screen.websiteId} go={go} />}
-        {screen.name === 'setup' && <Setup websiteId={screen.websiteId} go={go} />}
-        {screen.name === 'running' && <Running testId={screen.testId} go={go} />}
-      </Stack>
+      {screen.name === 'home' && <Home websiteId={screen.websiteId} go={go} />}
+      {screen.name === 'scanning' && <Scanning websiteId={screen.websiteId} go={go} />}
+      {screen.name === 'running' && <Running testId={screen.testId} go={go} />}
     </Box>
   );
 };
 
 // ---------------------------------------------------------------------------------------
-// Home: paste a URL, or continue from a recent website or test.
+// Home: the website you work on (new test + its tests), or "add your site" the first time.
 // ---------------------------------------------------------------------------------------
-const Home = ({ go }) => {
+const Home = ({ go, websiteId: requested }) => {
   const [overview, setOverview] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [currentId, setCurrentId] = useState(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
-    call('getOverview').then(setOverview, (e) => setLoadError(e.message));
-  }, []);
+    call('getOverview').then(
+      (o) => {
+        setOverview(o);
+        // Open on: the site we were sent to, else the one this person used last, else the
+        // site of their latest test, else their most recently analysed site.
+        const analysed = o.websites.filter((w) => ANALYSED.includes(w.status));
+        const known = (id) => (analysed.some((w) => w.id === id) ? id : null);
+        setCurrentId(requested ?? known(o.currentWebsiteId) ?? known(o.tests[0]?.websiteId) ?? analysed[0]?.id ?? null);
+      },
+      (e) => setLoadError(e.message),
+    );
+  }, [requested]);
 
-  const scan = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { websiteId, reused } = await call('scanWebsite', { url });
-      go(reused ? 'setup' : 'scanning', { websiteId });
-    } catch (e) {
-      setError(e.message);
-      setBusy(false);
-    }
-  };
+  // Remember the choice so the page opens on the same site next time.
+  useEffect(() => {
+    if (currentId && overview && currentId !== overview.currentWebsiteId) invoke('setCurrentWebsite', { id: currentId });
+  }, [currentId, overview]);
 
   if (loadError) {
     return (
@@ -131,62 +133,130 @@ const Home = ({ go }) => {
   if (!overview) return <Spinner label="Loading" />;
 
   const { account, websites, tests } = overview;
-  const analysed = websites.filter((w) => w.status === 'complete' || w.status === 'partial').slice(0, 6);
+  const analysed = websites.filter((w) => ANALYSED.includes(w.status));
+  const signedIn = (
+    <Text>
+      Signed in to Phanera as <Strong>{account.email}</Strong> · {plural(account.tests.remaining, 'test credit')} left on the {account.plan} plan
+    </Text>
+  );
+
+  // First time: adding a website is the whole page.
+  if (!currentId) {
+    return (
+      <Stack space="space.300">
+        <Stack space="space.100">
+          <Heading as="h2">Test your website with AI personas</Heading>
+          <Text>
+            Personas with different motivations use your site in real browsers and report what gets in their way. Their findings become Jira work items, and
+            Phanera re-tests each one when it's moved to Done.
+          </Text>
+        </Stack>
+        <AddWebsite go={go} />
+        {signedIn}
+      </Stack>
+    );
+  }
+
+  const current = analysed.find((w) => w.id === currentId) ?? websites.find((w) => w.id === currentId);
+  const siteOptions = analysed.map((w) => ({ label: `${siteName(w)} (${w.domain})`, value: w.id }));
+  const siteTests = tests.filter((t) => t.websiteId === currentId);
 
   return (
     <Stack space="space.400">
-      <Stack space="space.150">
-        <Heading as="h2">Test a website</Heading>
-        <Text>Paste the address of the site you want to test. Phanera reads it first (about a minute), then you pick a task and personas.</Text>
-        <Box xcss={{ maxWidth: '640px' }}>
-          <Inline space="space.100" alignBlock="center">
-            <Box xcss={{ flexGrow: 1 }}>
-              <Textfield name="url" placeholder="https://your-site.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-            </Box>
-            <LoadingButton appearance="primary" isLoading={busy} isDisabled={!url.trim()} onClick={scan}>
-              Analyse website
-            </LoadingButton>
-          </Inline>
-        </Box>
-        {error && (
-          <SectionMessage appearance="error">
-            <Text>{error}</Text>
-          </SectionMessage>
-        )}
-        <Text>
-          Signed in to Phanera as <Strong>{account.email}</Strong> · {plural(account.tests.remaining, 'test')} left on the {account.plan} plan
-        </Text>
-      </Stack>
-
-      {analysed.length > 0 && (
-        <Stack space="space.100">
-          <Heading as="h3">Your analysed websites</Heading>
-          <Inline space="space.100" shouldWrap>
-            {analysed.map((w) => (
-              <Button key={w.id} onClick={() => go('setup', { websiteId: w.id })}>
-                {w.title || w.domain}
-              </Button>
-            ))}
-          </Inline>
+      <Inline spread="space-between" alignBlock="start" shouldWrap space="space.200">
+        <Stack space="space.050">
+          <Heading as="h2">{siteName(current)}</Heading>
+          {current?.url && (
+            <Link href={current.url} openNewTab>
+              {current.url}
+            </Link>
+          )}
         </Stack>
-      )}
+        <Inline space="space.100" alignBlock="end">
+          {siteOptions.length > 1 && (
+            <Stack space="space.050">
+              <Label labelFor="website">Switch website</Label>
+              <Box xcss={{ width: '260px' }}>
+                <Select
+                  id="website"
+                  inputId="website"
+                  name="website"
+                  options={siteOptions}
+                  value={siteOptions.find((o) => o.value === currentId) ?? null}
+                  onChange={(o) => o && setCurrentId(o.value)}
+                />
+              </Box>
+            </Stack>
+          )}
+          <Button onClick={() => setAdding((a) => !a)}>{adding ? 'Cancel' : 'Add a website'}</Button>
+        </Inline>
+      </Inline>
 
-      {tests.length > 0 && (
-        <Stack space="space.100">
-          <Heading as="h3">Recent tests</Heading>
+      {adding && <AddWebsite go={go} />}
+
+      <NewTest key={currentId} websiteId={currentId} go={go} />
+
+      <Stack space="space.100">
+        <Heading as="h3">Tests on {siteName(current)}</Heading>
+        {siteTests.length ? (
           <DynamicTable
-            head={{ cells: [{ key: 'task', content: 'Task' }, { key: 'site', content: 'Website' }, { key: 'status', content: 'Status' }, { key: 'open', content: '' }] }}
-            rows={tests.map((t) => ({
+            head={{ cells: [{ key: 'task', content: 'Task' }, { key: 'date', content: 'Started' }, { key: 'status', content: 'Status' }, { key: 'open', content: '' }] }}
+            rows={siteTests.map((t) => ({
               key: t.id,
               cells: [
                 { key: 'task', content: t.title },
-                { key: 'site', content: t.domain ?? '' },
+                { key: 'date', content: shortDate(t.createdAt) },
                 { key: 'status', content: <TestStatus status={t.status} /> },
                 { key: 'open', content: <Button appearance="subtle" onClick={() => go('running', { testId: t.id })}>View</Button> },
               ],
             }))}
           />
-        </Stack>
+        ) : (
+          <Text>No tests on this website yet.</Text>
+        )}
+      </Stack>
+
+      {signedIn}
+    </Stack>
+  );
+};
+
+/** Paste a URL; Phanera analyses the site (or reuses its analysis) and it becomes the current site. */
+const AddWebsite = ({ go }) => {
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const scan = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { websiteId, reused } = await call('scanWebsite', { url });
+      go(reused ? 'home' : 'scanning', { websiteId });
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Stack space="space.100">
+      <Label labelFor="url">Website address</Label>
+      <Box xcss={{ maxWidth: '640px' }}>
+        <Inline space="space.100" alignBlock="center">
+          <Box xcss={{ flexGrow: 1 }}>
+            <Textfield id="url" name="url" placeholder="https://your-site.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+          </Box>
+          <LoadingButton appearance="primary" isLoading={busy} isDisabled={!url.trim()} onClick={scan}>
+            Analyse website
+          </LoadingButton>
+        </Inline>
+      </Box>
+      <Text>Phanera reads the site first (about a minute), then suggests tasks and personas.</Text>
+      {error && (
+        <SectionMessage appearance="error">
+          <Text>{error}</Text>
+        </SectionMessage>
       )}
     </Stack>
   );
@@ -210,7 +280,7 @@ const Scanning = ({ websiteId, go }) => {
     try {
       const w = await call('getWebsite', { id: websiteId });
       setWebsite(w);
-      if (w.status === 'complete' || w.status === 'partial') go('setup', { websiteId });
+      if (ANALYSED.includes(w.status)) go('home', { websiteId });
     } catch (e) {
       setError(e.message);
     }
@@ -240,11 +310,12 @@ const Scanning = ({ websiteId, go }) => {
 };
 
 // ---------------------------------------------------------------------------------------
-// Setup: choose the task and personas, then start the test.
+// NewTest: what the personas should do (explore, or a task) and who they are, then start.
 // ---------------------------------------------------------------------------------------
-const Setup = ({ websiteId, go }) => {
+const NewTest = ({ websiteId, go }) => {
   const [website, setWebsite] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [mode, setMode] = useState('explore');
   const [task, setTask] = useState(null);
   const [customTask, setCustomTask] = useState('');
   const [selected, setSelected] = useState([]);
@@ -263,25 +334,32 @@ const Setup = ({ websiteId, go }) => {
     );
   }, [websiteId]);
 
-  if (loadError) return <Problem message={loadError} onBack={() => go('home')} />;
+  if (loadError) {
+    return (
+      <SectionMessage appearance="warning" title="Couldn't load this website">
+        <Text>{loadError}</Text>
+      </SectionMessage>
+    );
+  }
   if (!website) return <Spinner label="Loading the website" />;
 
   const goal = task === CUSTOM_TASK ? customTask.trim() : task;
   const limit = website.limits.personasPerTest;
+  const credits = CREDITS[mode];
   const toggle = (i) => setSelected((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
 
   let blocker = null;
-  if (!goal || goal.length < 5) blocker = 'Choose a task or describe your own.';
+  if (mode === 'goal' && (!goal || goal.length < 5)) blocker = 'Choose a task or describe your own.';
   else if (selected.length === 0) blocker = 'Select at least one persona.';
   else if (selected.length > limit) blocker = `Your ${website.limits.plan} plan allows up to ${limit} personas per test.`;
-  else if (website.tests.remaining < 1) blocker = 'You have no tests left on your Phanera plan.';
+  else if (website.tests.remaining < credits) blocker = `This test uses ${plural(credits, 'credit')} and you have ${website.tests.remaining} left.`;
 
   const start = async () => {
     setBusy(true);
     setError(null);
     try {
       const personas = selected.map((i) => website.suggestedPersonas[i]);
-      const { testId } = await call('startTest', { websiteId, goal, personas });
+      const { testId } = await call('startTest', { websiteId, mode, goal, personas });
       go('running', { testId });
     } catch (e) {
       setError(e.message);
@@ -290,40 +368,56 @@ const Setup = ({ websiteId, go }) => {
   };
 
   return (
-    <Stack space="space.400">
+    <Stack space="space.300">
       <Stack space="space.050">
-        <Heading as="h2">Set up a test on {website.title || website.domain}</Heading>
-        <Text>{website.url}</Text>
+        <Heading as="h3">New test</Heading>
+        {website.description && <Text>{website.description}</Text>}
       </Stack>
 
       <Stack space="space.100">
-        <Heading as="h3">1. What should the personas try to do?</Heading>
+        <Heading as="h4">1. What should the personas do?</Heading>
         <RadioGroup
-          name="task"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
+          name="mode"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
           options={[
-            ...website.suggestedGoals.map((g) => ({ name: 'task', value: g, label: g })),
-            { name: 'task', value: CUSTOM_TASK, label: 'Write my own task' },
+            { name: 'mode', value: 'explore', label: `Let them explore (recommended) · ${plural(CREDITS.explore, 'credit')}` },
+            { name: 'mode', value: 'goal', label: `Give them a task · ${plural(CREDITS.goal, 'credit')}` },
           ]}
         />
-        {task === CUSTOM_TASK && (
-          <Box xcss={{ maxWidth: '640px' }}>
-            <Textfield
-              name="customTask"
-              placeholder="e.g. Can a first-time buyer check out with a discount code?"
-              value={customTask}
-              onChange={(e) => setCustomTask(e.target.value)}
-            />
-          </Box>
+        {mode === 'explore' ? (
+          <Text>They roam the site freely and hunt for broken links, errors, dead ends and confusing content.</Text>
+        ) : (
+          <Stack space="space.100">
+            <Text>Every persona attempts the same task, and you learn whether they could do it.</Text>
+            <Box paddingInlineStart="space.300">
+              <RadioGroup
+                name="task"
+                value={task}
+                onChange={(e) => setTask(e.target.value)}
+                options={[
+                  ...website.suggestedGoals.map((g) => ({ name: 'task', value: g, label: g })),
+                  { name: 'task', value: CUSTOM_TASK, label: 'Write my own task' },
+                ]}
+              />
+            </Box>
+            {task === CUSTOM_TASK && (
+              <Box xcss={{ maxWidth: '640px' }} paddingInlineStart="space.300">
+                <Textfield
+                  name="customTask"
+                  placeholder="e.g. Can a first-time buyer check out with a discount code?"
+                  value={customTask}
+                  onChange={(e) => setCustomTask(e.target.value)}
+                />
+              </Box>
+            )}
+          </Stack>
         )}
       </Stack>
 
       <Stack space="space.100">
-        <Heading as="h3">2. Who should try it?</Heading>
-        <Text>
-          Each persona attempts the same task, driven by a different motivation. Select up to {limit}.
-        </Text>
+        <Heading as="h4">2. Who should try it?</Heading>
+        <Text>Each persona is driven by a different motivation, which shapes how they browse. Select up to {limit}.</Text>
         {website.suggestedPersonas.length === 0 && <Text>Phanera did not suggest personas for this site. Re-analyse it in Phanera and try again.</Text>}
         <Stack space="space.150">
           {website.suggestedPersonas.map((p, i) => (
@@ -353,10 +447,7 @@ const Setup = ({ websiteId, go }) => {
           <LoadingButton appearance="primary" isLoading={busy} isDisabled={Boolean(blocker)} onClick={start}>
             Run test
           </LoadingButton>
-          <Button appearance="subtle" onClick={() => go('home')}>
-            Back
-          </Button>
-          <Text>{blocker ?? `Uses 1 test · ${website.tests.remaining} left`}</Text>
+          <Text>{blocker ?? `Uses ${plural(credits, 'credit')} · ${website.tests.remaining} left`}</Text>
         </Inline>
       </Stack>
     </Stack>
@@ -421,8 +512,8 @@ const Running = ({ testId, go }) => {
         <Link href={test.reportUrl} openNewTab>
           {running ? 'Watch it live in Phanera' : 'Open the full report in Phanera'}
         </Link>
-        <Button appearance="subtle" onClick={() => go('home')}>
-          Run another test
+        <Button appearance="subtle" onClick={() => go('home', { websiteId: test.website?.id })}>
+          Back to {test.website?.domain ?? 'your website'}
         </Button>
       </Inline>
     </Stack>

@@ -1,10 +1,11 @@
 /**
  * Full-page Phanera screen in Jira (top bar: Apps → Phanera).
  *
- * The flow is a small state machine with three screens:
+ * The flow is a small state machine with four screens:
  *   home      a returning user lands on the website they work on: a new test form for it
- *             (explore, or a task, plus personas) and its past tests. Switching website and
- *             adding another are secondary. A first-time user lands on "paste your site's URL".
+ *             (explore, or a task, plus personas) and its past tests, with a website switcher.
+ *             A first-time user (no analysed site yet) gets the "add a website" page instead.
+ *   add       paste another site's URL (Cancel goes back to the site you came from)
  *   scanning  Phanera reads a newly added site; we poll its status and show the stage
  *   running   live status of each persona; when done, the conclusion and findings
  *
@@ -100,6 +101,7 @@ const App = () => {
   return (
     <Box paddingBlockEnd="space.300">
       {screen.name === 'home' && <Home websiteId={screen.websiteId} go={go} />}
+      {screen.name === 'add' && <AddWebsitePage go={go} onCancel={() => go('home', { websiteId: screen.backTo })} />}
       {screen.name === 'scanning' && <Scanning websiteId={screen.websiteId} go={go} />}
       {screen.name === 'running' && <Running testId={screen.testId} go={go} />}
     </Box>
@@ -113,7 +115,6 @@ const Home = ({ go, websiteId: requested }) => {
   const [overview, setOverview] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [currentId, setCurrentId] = useState(null);
-  const [adding, setAdding] = useState(false);
   // Bumped after connecting, to load the overview again.
   const [loads, setLoads] = useState(0);
 
@@ -161,21 +162,7 @@ const Home = ({ go, websiteId: requested }) => {
   );
 
   // First time: adding a website is the whole page.
-  if (!currentId) {
-    return (
-      <Stack space="space.300">
-        <Stack space="space.100">
-          <Heading as="h2">Test your website with AI personas</Heading>
-          <Text>
-            Personas with different motivations use your site in real browsers and report what gets in their way. Their findings become Jira work items, and
-            Phanera re-tests each one when it's moved to Done.
-          </Text>
-        </Stack>
-        <AddWebsite go={go} />
-        {signedIn}
-      </Stack>
-    );
-  }
+  if (!currentId) return <AddWebsitePage go={go} footer={signedIn} />;
 
   const current = analysed.find((w) => w.id === currentId) ?? websites.find((w) => w.id === currentId);
   const siteOptions = analysed.map((w) => ({ label: `${siteName(w)} (${w.domain})`, value: w.id }));
@@ -208,11 +195,9 @@ const Home = ({ go, websiteId: requested }) => {
               </Box>
             </Stack>
           )}
-          <Button onClick={() => setAdding((a) => !a)}>{adding ? 'Cancel' : 'Add a website'}</Button>
+          <Button onClick={() => go('add', { backTo: currentId })}>Add a website</Button>
         </Inline>
       </Inline>
-
-      {adding && <AddWebsite go={go} />}
 
       <NewTest key={currentId} websiteId={currentId} go={go} />
 
@@ -343,8 +328,30 @@ const Connect = ({ keyStoppedWorking, onConnected }) => {
   );
 };
 
+/**
+ * The "add a website" page. First-time users land here (no Cancel: there's nowhere to go
+ * back to yet); everyone else reaches it from "Add a website" and can cancel back.
+ */
+const AddWebsitePage = ({ go, onCancel, footer }) => (
+  <Stack space="space.300">
+    {onCancel ? (
+      <Heading as="h2">Add a website</Heading>
+    ) : (
+      <Stack space="space.100">
+        <Heading as="h2">Test your website with AI personas</Heading>
+        <Text>
+          Personas with different motivations use your site in real browsers and report what gets in their way. Their findings become Jira work items, and
+          Phanera re-tests each one when it's moved to Done.
+        </Text>
+      </Stack>
+    )}
+    <AddWebsite go={go} onCancel={onCancel} />
+    {footer}
+  </Stack>
+);
+
 /** Paste a URL; Phanera analyses the site (or reuses its analysis) and it becomes the current site. */
-const AddWebsite = ({ go }) => {
+const AddWebsite = ({ go, onCancel }) => {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -372,6 +379,11 @@ const AddWebsite = ({ go }) => {
           <LoadingButton appearance="primary" isLoading={busy} isDisabled={!url.trim()} onClick={scan}>
             Analyse website
           </LoadingButton>
+          {onCancel && (
+            <Button appearance="subtle" isDisabled={busy} onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
         </Inline>
       </Box>
       <Text>Phanera reads the site first (about a minute), then suggests tasks and personas.</Text>

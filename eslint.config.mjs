@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Forge app (forge/) has its own lint config and dependencies.
+    "forge/**",
   ]),
 ]);
 

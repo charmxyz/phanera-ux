@@ -165,6 +165,17 @@ export type PendingIntentRow = {
   created_at: string;
 };
 
+export type ApiKeyRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  key_hash: string;
+  key_prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -181,6 +192,7 @@ export type Database = {
       >;
       usage: Table<UsageRow, "user_id" | "usage_type">;
       pending_auth_intents: Table<PendingIntentRow, "normalized_url" | "state_token_hash" | "expires_at">;
+      api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };

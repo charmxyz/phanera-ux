@@ -7,15 +7,18 @@ import { requireSession, formatDate } from "@/lib/dashboard/queries";
 import { getUsageSummary } from "@/lib/usage/usage";
 import { BillingCard } from "@/components/billing/billing-card";
 import { isPaypalConfigured, isStripeConfigured } from "@/lib/env";
+import { listApiKeys } from "@/lib/api/keys";
+import { ApiKeysCard } from "@/components/settings/api-keys-card";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
   const sp = await searchParams;
   const { supabase, user } = await requireSession();
-  const [{ data: profile }, usage] = await Promise.all([
+  const [{ data: profile }, usage, apiKeys] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     getUsageSummary(user.id),
+    listApiKeys(user.id),
   ]);
   const l = usage.limits;
   return (
@@ -54,6 +57,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           <Row label="Time per persona">{l.maxDurationMsPerPersona / 60_000} minutes</Row>
         </CardContent>
       </Card>
+      <ApiKeysCard initialKeys={apiKeys} />
       <Card>
         <CardHeader><CardTitle className="text-sm">Session</CardTitle><CardDescription>Signing out revokes this session and clears its cookies.</CardDescription></CardHeader>
         <CardContent>

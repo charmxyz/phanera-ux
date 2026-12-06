@@ -1,0 +1,151 @@
+import "server-only";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { assertPublicUrl, safeFetch } from "@/lib/validation/network";
+import { getUsageSummary } from "@/lib/usage/usage";
+import { enqueueTestRun } from "@/lib/jobs/dispatch";
+import { PersonaSchema } from "@/lib/claude/schemas";
+import type { Json } from "@/types/database";
+import { forceStopTest, STOP_GRACE_MS } from "@/lib/agents/stop";
+import { EXPLORE_GOAL, EXPLORE_TITLE, personaBudget, TEST_CREDITS } from "@/lib/tests/mode";
+import type { Result } from "@/lib/services/websites";
+
+/**
+ * Test operations shared by the dashboard (server actions) and the public API (/api/v1).
+ * Same contract as services/websites.ts: user id in, ownership checked here, Result out.
+ */
+export const CreateTestInput = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("goal"),
+    websiteId: z.string().uuid(),
+    goal: z.string().trim().min(5, "Describe what you'd like to test.").max(500),
+    personas: z.array(PersonaSchema).min(1, "Select at least one persona."),
+  }),
+  z.object({
+    mode: z.literal("explore"),
+    websiteId: z.string().uuid(),
+    personas: z.array(PersonaSchema).min(1, "Select at least one persona."),
+  }),
+]);
+
+/** Validates everything in PRD §11.2, reserves usage, and enqueues the run. */
+export async function createTestFor(userId: string, input: z.input<typeof CreateTestInput>): Promise<Result<{ testId: string }>> {
+  try {
+    const parsed = CreateTestInput.safeParse(input);
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid test configuration." };
+    const { websiteId, personas, mode } = parsed.data;
+    const goal = parsed.data.mode === "goal" ? parsed.data.goal : EXPLORE_GOAL;
+    const title = mode === "explore" ? EXPLORE_TITLE : goal.length > 80 ? `${goal.slice(0, 77)}…` : goal;
+    const credits = TEST_CREDITS[mode];
+
+    const db = createAdminClient();
+    const { data: website } = await db.from("websites").select("*").eq("id", websiteId).single();
+    if (!website || website.user_id !== userId) return { ok: false, error: "Website not found." };
+    if (!["complete", "partial"].includes(website.discovery_status)) return { ok: false, error: "Wait for discovery to finish first." };
+
+    const usage = await getUsageSummary(userId);
+    if (usage.remaining <= 0) {
+      return {
+        ok: false,
+        error:
+          usage.period === "lifetime"
+            ? `You've used all ${usage.allowance} usability tests included in the ${usage.limits.label} plan.`
+            : `You've used all ${usage.allowance} usability tests for this month on the ${usage.limits.label} plan.`,
+      };
+    }
+    if (usage.remaining < credits) {
+      return { ok: false, error: `Letting the agent explore uses ${credits} credits and you have ${usage.remaining} left. Set a goal instead (1 credit).` };
+    }
+    if (personas.length > usage.limits.personasPerTest) {
+      return { ok: false, error: `The ${usage.limits.label} plan allows up to ${usage.limits.personasPerTest} personas per test.` };
+    }
+
+    // Network safety + reachability at start time (DNS may have changed since discovery).
+    const url = await assertPublicUrl(website.url);
+    try {
+      const res = await safeFetch(url, { timeoutMs: 10_000, maxBytes: 50_000 });
+      if (res.status >= 500) return { ok: false, error: `The website is returning HTTP ${res.status}. Try again later.` };
+    } catch {
+      return { ok: false, error: "The website isn't publicly reachable right now." };
+    }
+
+    const { data: test, error } = await db
+      .from("tests")
+      .insert({
+        user_id: userId,
+        website_id: websiteId,
+        title,
+        goal,
+        configuration: {
+          startUrl: url,
+          plan: usage.plan,
+          mode,
+          credits,
+          maxActionsPerPersona: personaBudget(mode, usage.limits).maxActions,
+          maxDurationMsPerPersona: personaBudget(mode, usage.limits).maxDurationMs,
+        },
+      })
+      .select("id")
+      .single();
+    if (error || !test) return { ok: false, error: "Could not create the test." };
+
+    const { data: personaRows } = await db
+      .from("personas")
+      .insert(
+        personas.map((p) => ({
+          test_id: test.id,
+          user_id: userId,
+          name: p.name,
+          role: p.role,
+          goal: p.goal,
+          configuration: p as unknown as Json,
+        })),
+      )
+      .select("id");
+    await db.from("sessions").insert((personaRows ?? []).map((p) => ({ test_id: test.id, persona_id: p.id, user_id: userId })));
+    await db.from("usage").insert({ user_id: userId, test_id: test.id, usage_type: "test_run", quantity: credits });
+
+    try {
+      await enqueueTestRun(test.id);
+    } catch (e) {
+      await db.from("tests").update({ status: "failed", error: "Could not start the test worker." }).eq("id", test.id);
+      await db.from("usage").delete().eq("test_id", test.id).eq("usage_type", "test_run");
+      throw e;
+    }
+    return { ok: true, testId: test.id };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+  }
+}
+
+/**
+ * Stops a test. The worker notices within a few seconds, stops the remaining personas and
+ * still writes a report from those that finished. If the worker hasn't responded after a grace
+ * period, a second request force-stops it here.
+ */
+export async function stopTestFor(userId: string, testId: string): Promise<Result<{ state: "stopping" | "stopped" }>> {
+  try {
+    const db = createAdminClient();
+    const { data: test } = await db.from("tests").select("id, user_id, status, cancel_requested_at").eq("id", testId).maybeSingle();
+    if (!test || test.user_id !== userId) return { ok: false, error: "Test not found." };
+    if (!["queued", "running", "evaluating"].includes(test.status)) return { ok: true, state: "stopped" };
+
+    if (test.status === "queued") {
+      // Not picked up by a worker yet: stop it outright (and refund).
+      await forceStopTest(testId, userId);
+      return { ok: true, state: "stopped" };
+    }
+    if (!test.cancel_requested_at) {
+      await db.from("tests").update({ cancel_requested_at: new Date().toISOString() }).eq("id", testId);
+      return { ok: true, state: "stopping" };
+    }
+    if (Date.now() - new Date(test.cancel_requested_at).getTime() >= STOP_GRACE_MS && test.status !== "evaluating") {
+      const state = await forceStopTest(testId, userId);
+      // With steps recorded, a worker is now writing the report from them.
+      return { ok: true, state: state === "reporting" ? "stopping" : "stopped" };
+    }
+    return { ok: true, state: "stopping" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not stop the test." };
+  }
+}

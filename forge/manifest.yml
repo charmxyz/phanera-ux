@@ -1,18 +1,42 @@
 modules:
+  # Panel on Jira work items (open it from the Apps button under the title).
   jira:issuePanel:
-    - key: phanera-hello-world-issue-panel
-      resource: main
+    - key: phanera-issue-panel
+      resource: panel
       resolver:
-        function: resolver
+        function: panel-resolver
       render: native
       title: Phanera
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  # Settings page for Jira admins: Settings (gear) → Apps → Phanera. Connects a Phanera account.
+  jira:adminPage:
+    - key: phanera-admin-page
+      resource: admin
+      resolver:
+        function: admin-resolver
+      render: native
+      title: Phanera
   function:
-    - key: resolver
-      handler: index.handler
+    - key: panel-resolver
+      handler: index.panelHandler
+    - key: admin-resolver
+      handler: index.adminHandler
 resources:
-  - key: main
-    path: src/frontend/index.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: admin
+    path: src/frontend/admin.jsx
+permissions:
+  scopes:
+    # Check that the person changing settings is a Jira admin (/rest/api/3/mypermissions).
+    - read:jira-work
+    # Store the Phanera API key in Forge's encrypted storage.
+    - storage:app
+  external:
+    fetch:
+      backend:
+        # The only outside service the app calls. Must match PHANERA_URL in src/lib/phanera.js.
+        - address: https://www.phanera.com
 app:
   runtime:
     name: nodejs24.x

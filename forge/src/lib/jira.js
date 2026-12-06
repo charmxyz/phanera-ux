@@ -24,12 +24,17 @@ export async function filedIssues(findingIds) {
   return Object.fromEntries(entries.filter(([, value]) => value));
 }
 
-/** Projects the current user can create work items in, alphabetically. */
+/**
+ * Projects ("spaces" in Jira's UI) the current user can create work items in. Software spaces
+ * come first, since usability problems on a website usually belong with the team that builds
+ * it; within each group, alphabetical.
+ */
 export async function listProjects() {
   const response = await asUser().requestJira(route`/rest/api/3/project/search?action=create&maxResults=100&orderBy=name`);
   if (!response.ok) throw new Error(`Could not load your Jira projects (HTTP ${response.status}).`);
   const body = await response.json();
-  return (body.values ?? []).map((p) => ({ id: p.id, key: p.key, name: p.name }));
+  const projects = (body.values ?? []).map((p) => ({ id: p.id, key: p.key, name: p.name, software: p.projectTypeKey === 'software' }));
+  return projects.sort((a, b) => Number(b.software) - Number(a.software) || a.name.localeCompare(b.name));
 }
 
 /** The work type to file findings as: Bug if the project has it, otherwise Task, otherwise the first standard type. */

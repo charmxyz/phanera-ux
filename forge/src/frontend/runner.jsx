@@ -17,6 +17,7 @@ import ForgeReconciler, {
   DynamicTable,
   Heading,
   Inline,
+  Label,
   Link,
   LoadingButton,
   Lozenge,
@@ -552,16 +553,19 @@ const Findings = ({ testId }) => {
 
       {data.findings.some((f) => !data.filed[f.id]) &&
         (projectOptions.length ? (
-          <Inline space="space.150" alignBlock="center">
-            <Box xcss={{ width: '320px' }}>
-              <Select name="project" options={projectOptions} value={project} onChange={setProject} placeholder="Choose a project" />
-            </Box>
-            <LoadingButton appearance="primary" isLoading={busy} isDisabled={!project || !selected.length} onClick={file}>
-              {`Create ${plural(selected.length, 'work item')}`}
-            </LoadingButton>
-          </Inline>
+          <Stack space="space.075">
+            <Label labelFor="project">Add to Jira space</Label>
+            <Inline space="space.150" alignBlock="center">
+              <Box xcss={{ width: '320px' }}>
+                <Select id="project" inputId="project" name="project" options={projectOptions} value={project} onChange={setProject} placeholder="Choose a space" />
+              </Box>
+              <LoadingButton appearance="primary" isLoading={busy} isDisabled={!project || !selected.length} onClick={file}>
+                {`Create ${plural(selected.length, 'work item')}`}
+              </LoadingButton>
+            </Inline>
+          </Stack>
         ) : (
-          <Text>You don't have permission to create work items in any Jira project.</Text>
+          <Text>You don't have permission to create work items in any Jira space.</Text>
         ))}
     </Stack>
   );

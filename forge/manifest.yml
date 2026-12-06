@@ -73,6 +73,9 @@ permissions:
       backend:
         # The only outside service the app calls. Must match PHANERA_URL in src/lib/phanera.js.
         - address: https://www.phanera.com
+    images:
+      # Persona screenshots in the work item panel: short-lived signed links to Phanera's storage.
+      - address: https://lvixwlrcdzxmhdqwexdh.supabase.co
 app:
   runtime:
     name: nodejs24.x

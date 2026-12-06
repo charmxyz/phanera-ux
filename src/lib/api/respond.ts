@@ -10,6 +10,16 @@ export function apiJson(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** Reads a JSON object body, or returns null when the body is missing or not a JSON object. */
+export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await request.json();
+    return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Wraps a /api/v1 handler: checks the API key first and turns unexpected errors into a
  * 500 without leaking details. The handler receives the key owner's user id.

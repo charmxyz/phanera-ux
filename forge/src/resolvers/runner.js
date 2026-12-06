@@ -17,23 +17,24 @@ const resolver = new Resolver();
 // Storage key for the project findings were last filed into (pre-selected next time).
 const LAST_PROJECT = 'last-project-id';
 
-// Storage key for the website each person is working on, so the page opens on it next time.
-const currentWebsiteKey = (accountId) => `current-website-${accountId}`;
+// Storage key for the website this Jira site last worked on, so the page opens on it next time.
+// Kept per site, not per person, so the app stores no Atlassian account ids (personal data).
+const CURRENT_WEBSITE = 'current-website';
 
 // Phanera ids are UUIDs. Checking the shape keeps ids from being used to build other paths.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const badId = { ok: false, code: 'invalid_request', message: 'That item could not be found.' };
 
 /**
- * Account summary, websites, recent tests, and the website this person last worked on:
- * everything the start screen shows.
+ * Account summary, websites, recent tests, and the website last worked on: everything the
+ * start screen shows.
  */
-resolver.define('getOverview', async ({ context }) => {
+resolver.define('getOverview', async () => {
   const [me, websites, tests, currentWebsiteId] = await Promise.all([
     phaneraRequest('/api/v1/me'),
     phaneraRequest('/api/v1/websites'),
     phaneraRequest('/api/v1/tests?limit=30'),
-    context.accountId ? kvs.get(currentWebsiteKey(context.accountId)) : null,
+    kvs.get(CURRENT_WEBSITE),
   ]);
   if (!me.ok) return me;
   return {
@@ -47,10 +48,10 @@ resolver.define('getOverview', async ({ context }) => {
   };
 });
 
-/** Remembers which website this person is working on (the page opens on it next time). */
-resolver.define('setCurrentWebsite', async ({ payload, context }) => {
-  if (!UUID.test(payload?.id ?? '') || !context.accountId) return badId;
-  await kvs.set(currentWebsiteKey(context.accountId), payload.id);
+/** Remembers which website is being worked on (the page opens on it next time). */
+resolver.define('setCurrentWebsite', async ({ payload }) => {
+  if (!UUID.test(payload?.id ?? '')) return badId;
+  await kvs.set(CURRENT_WEBSITE, payload.id);
   return { ok: true, data: null };
 });
 

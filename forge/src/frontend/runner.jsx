@@ -123,7 +123,7 @@ const Home = ({ go, websiteId: requested }) => {
     call('getOverview').then(
       (o) => {
         setOverview(o);
-        // Open on: the site we were sent to, else the one this person used last, else the
+        // Open on: the site we were sent to, else the one last used on this Jira site, else the
         // site of their latest test, else their most recently analysed site.
         const analysed = o.websites.filter((w) => ANALYSED.includes(w.status));
         const known = (id) => (analysed.some((w) => w.id === id) ? id : null);

@@ -41,8 +41,11 @@ resources:
     path: src/frontend/runner.jsx
 permissions:
   scopes:
-    # Check that the person changing settings is a Jira admin (/rest/api/3/mypermissions).
+    # Check that the person changing settings is a Jira admin (/rest/api/3/mypermissions),
+    # list projects and work types to file findings into.
     - read:jira-work
+    # Create work items from findings and tag them with the finding they came from.
+    - write:jira-work
     # Store the Phanera API key in Forge's encrypted storage.
     - storage:app
   external:

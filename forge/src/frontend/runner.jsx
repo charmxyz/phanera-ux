@@ -24,13 +24,14 @@ import ForgeReconciler, {
   ProgressTracker,
   RadioGroup,
   SectionMessage,
+  Select,
   Spinner,
   Stack,
   Strong,
   Text,
   Textfield,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, view } from '@forge/bridge';
 
 // How often to ask Phanera for progress while something runs. Every poll is one Forge
 // invocation plus one API call, so don't go much faster than this.
@@ -427,7 +428,7 @@ const Running = ({ testId, go }) => {
   );
 };
 
-/** The finished test: conclusion, findings by severity and the top fixes. */
+/** The finished test: the conclusion, then its findings, ready to file as Jira work items. */
 const Result = ({ test }) => {
   if (test.status === 'failed') {
     return (
@@ -436,30 +437,132 @@ const Result = ({ test }) => {
       </SectionMessage>
     );
   }
-  const { bySeverity, total } = test.findings;
   return (
-    <Stack space="space.200">
+    <Stack space="space.300">
       {test.conclusion && (
         <SectionMessage appearance="information" title="Conclusion">
           <Text>{test.conclusion}</Text>
         </SectionMessage>
       )}
-      <Inline space="space.100" alignBlock="center">
-        <Strong>{plural(total, 'finding')}</Strong>
-        {bySeverity.critical > 0 && <Lozenge appearance="removed" isBold>{`${bySeverity.critical} critical`}</Lozenge>}
-        {bySeverity.high > 0 && <Lozenge appearance="removed">{`${bySeverity.high} high`}</Lozenge>}
-        {bySeverity.medium > 0 && <Lozenge appearance="moved">{`${bySeverity.medium} medium`}</Lozenge>}
-        {bySeverity.low > 0 && <Lozenge>{`${bySeverity.low} low`}</Lozenge>}
-      </Inline>
-      {test.topFixes.length > 0 && (
-        <Stack space="space.050">
-          <Strong>Top fixes</Strong>
-          {test.topFixes.map((f) => (
-            <Text key={f}>• {f}</Text>
-          ))}
-        </Stack>
-      )}
       {test.status === 'partial' && test.error && <Text>{test.error}</Text>}
+      <Findings testId={test.id} />
+    </Stack>
+  );
+};
+
+const SEVERITY = {
+  critical: { label: 'Critical', appearance: 'removed', isBold: true },
+  high: { label: 'High', appearance: 'removed' },
+  medium: { label: 'Medium', appearance: 'moved' },
+  low: { label: 'Low', appearance: 'default' },
+};
+
+/**
+ * The findings as a checklist. Selected ones become work items in the chosen project (the
+ * problem and its evidence only; the team decides the fix). Already-filed ones show their key.
+ */
+const Findings = ({ testId }) => {
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [siteUrl, setSiteUrl] = useState('');
+  const [selected, setSelected] = useState([]);
+  const [project, setProject] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const load = useCallback(async () => {
+    const d = await call('getFindings', { testId });
+    setData(d);
+    // Pre-select everything not filed yet, and the project used last time (or the first).
+    setSelected(d.findings.filter((f) => !d.filed[f.id]).map((f) => f.id));
+    const options = d.projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.id }));
+    setProject((current) => current ?? options.find((o) => o.value === d.lastProjectId) ?? options[0] ?? null);
+  }, [testId]);
+
+  useEffect(() => {
+    load().catch((e) => setLoadError(e.message));
+    view.getContext().then((c) => setSiteUrl(c.siteUrl ?? ''), () => undefined);
+  }, [load]);
+
+  if (loadError) {
+    return (
+      <SectionMessage appearance="warning" title="Couldn't load the findings">
+        <Text>{loadError}</Text>
+      </SectionMessage>
+    );
+  }
+  if (!data) return <Spinner label="Loading findings" />;
+  if (!data.findings.length) return <Text>No usability problems were found in this test.</Text>;
+
+  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const projectOptions = data.projects.map((p) => ({ label: `${p.name} (${p.key})`, value: p.id }));
+
+  const file = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { created, failed } = await call('fileFindings', { testId, projectId: project.value, findingIds: selected });
+      const parts = [];
+      if (created.length) parts.push(`Created ${plural(created.length, 'work item')}: ${created.map((c) => c.key).join(', ')}.`);
+      if (failed.length) parts.push(`${plural(failed.length, 'finding')} could not be filed: ${failed[0].message}`);
+      setMessage({ appearance: failed.length ? 'warning' : 'success', text: parts.join(' ') || 'Nothing new to file.' });
+      await load();
+    } catch (e) {
+      setMessage({ appearance: 'error', text: e.message });
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3">{plural(data.findings.length, 'finding')}</Heading>
+      <Text>Select the problems to track in Jira. Each becomes a work item with its severity, who ran into it, where, and what they saw.</Text>
+      <Stack space="space.200">
+        {data.findings.map((f) => {
+          const filed = data.filed[f.id];
+          const sev = SEVERITY[f.severity] ?? SEVERITY.low;
+          return (
+            <Stack key={f.id} space="space.050">
+              <Inline space="space.100" alignBlock="center">
+                {filed ? (
+                  <Link href={`${siteUrl}/browse/${filed.key}`} openNewTab>
+                    {filed.key}
+                  </Link>
+                ) : (
+                  <Checkbox name={`finding-${f.id}`} value={f.id} isChecked={selected.includes(f.id)} onChange={() => toggle(f.id)} label="" />
+                )}
+                <Lozenge appearance={sev.appearance} isBold={sev.isBold}>
+                  {sev.label}
+                </Lozenge>
+                <Strong>{f.title}</Strong>
+              </Inline>
+              <Box paddingInlineStart="space.400">
+                <Text>{f.description}</Text>
+              </Box>
+            </Stack>
+          );
+        })}
+      </Stack>
+
+      {message && (
+        <SectionMessage appearance={message.appearance}>
+          <Text>{message.text}</Text>
+        </SectionMessage>
+      )}
+
+      {data.findings.some((f) => !data.filed[f.id]) &&
+        (projectOptions.length ? (
+          <Inline space="space.150" alignBlock="center">
+            <Box xcss={{ width: '320px' }}>
+              <Select name="project" options={projectOptions} value={project} onChange={setProject} placeholder="Choose a project" />
+            </Box>
+            <LoadingButton appearance="primary" isLoading={busy} isDisabled={!project || !selected.length} onClick={file}>
+              {`Create ${plural(selected.length, 'work item')}`}
+            </LoadingButton>
+          </Inline>
+        ) : (
+          <Text>You don't have permission to create work items in any Jira project.</Text>
+        ))}
     </Stack>
   );
 };

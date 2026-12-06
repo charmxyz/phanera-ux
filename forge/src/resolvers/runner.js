@@ -7,9 +7,14 @@
  * can't reach other Phanera endpoints.
  */
 import Resolver from '@forge/resolver';
+import { kvs } from '@forge/kvs';
 import { phaneraRequest } from '../lib/phanera';
+import { fileFindings, filedIssues, listProjects } from '../lib/jira';
 
 const resolver = new Resolver();
+
+// Storage key for the project findings were last filed into (pre-selected next time).
+const LAST_PROJECT = 'last-project-id';
 
 // Phanera ids are UUIDs. Checking the shape keeps ids from being used to build other paths.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,6 +65,49 @@ resolver.define('startTest', async ({ payload }) => {
 resolver.define('getTest', async ({ payload }) => {
   if (!UUID.test(payload?.id ?? '')) return badId;
   return phaneraRequest(`/api/v1/tests/${payload.id}`);
+});
+
+/**
+ * A finished test's findings, which of them are already work items, the projects the user
+ * can file into, and the project used last time (so it's pre-selected).
+ */
+resolver.define('getFindings', async ({ payload }) => {
+  if (!UUID.test(payload?.testId ?? '')) return badId;
+  const result = await phaneraRequest(`/api/v1/tests/${payload.testId}/findings`);
+  if (!result.ok) return result;
+  try {
+    const [filed, projects, lastProjectId] = await Promise.all([
+      filedIssues(result.data.findings.map((f) => f.id)),
+      listProjects(),
+      kvs.get(LAST_PROJECT),
+    ]);
+    return { ok: true, data: { ...result.data, filed, projects, lastProjectId: lastProjectId ?? null } };
+  } catch (error) {
+    return { ok: false, code: 'jira_error', message: error.message };
+  }
+});
+
+/**
+ * Files the selected findings as work items in a project. The findings are re-read from
+ * Phanera here, so what gets filed is what Phanera recorded, not what the browser sent.
+ */
+resolver.define('fileFindings', async ({ payload }) => {
+  if (!UUID.test(payload?.testId ?? '')) return badId;
+  const projectId = String(payload?.projectId ?? '');
+  if (!/^\d+$/.test(projectId)) return { ok: false, code: 'invalid_request', message: 'Choose a Jira project.' };
+  const wanted = new Set(Array.isArray(payload?.findingIds) ? payload.findingIds : []);
+  if (!wanted.size) return { ok: false, code: 'invalid_request', message: 'Select at least one finding.' };
+
+  const result = await phaneraRequest(`/api/v1/tests/${payload.testId}/findings`);
+  if (!result.ok) return result;
+  try {
+    const { test, website, findings } = result.data;
+    const outcome = await fileFindings({ findings: findings.filter((f) => wanted.has(f.id)), test, website, projectId });
+    await kvs.set(LAST_PROJECT, projectId);
+    return { ok: true, data: outcome };
+  } catch (error) {
+    return { ok: false, code: 'jira_error', message: error.message };
+  }
 });
 
 export const handler = resolver.getDefinitions();

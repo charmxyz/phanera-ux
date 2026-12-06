@@ -86,7 +86,7 @@ const App = () => {
 
   // Jira already shows the app's name above the page, so screens start with their own heading.
   return (
-    <Box padding="space.300">
+    <Box paddingBlockEnd="space.300">
       {screen.name === 'home' && <Home websiteId={screen.websiteId} go={go} />}
       {screen.name === 'scanning' && <Scanning websiteId={screen.websiteId} go={go} />}
       {screen.name === 'running' && <Running testId={screen.testId} go={go} />}

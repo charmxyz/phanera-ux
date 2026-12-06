@@ -47,7 +47,7 @@ export type AgentRunResult = {
   screenshots: { step: number; path: string; jpeg: Buffer }[];
 };
 
-type Element = { ref: number; tag: string; role: string; text: string; href: string | null; type: string | null; inView: boolean };
+type Element = { ref: number; tag: string; role: string; text: string; href: string | null; newTab: boolean; type: string | null; inView: boolean };
 
 const DEVICES = {
   desktop: { viewport: { width: 1366, height: 860 }, isMobile: false, hasTouch: false, userAgent: undefined },
@@ -72,7 +72,16 @@ export async function snapshot(page: Page): Promise<{ elements: Element[]; text:
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || style.visibility === "hidden" || style.display === "none") continue;
-      const text = (el.getAttribute("aria-label") || el.innerText || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el as HTMLInputElement).value || "")
+      // Image-only links and buttons (store badges, logos, icons) have no innerText: name them
+      // the way a screen reader would, or they vanish from the list and get reported as unclickable.
+      const labelledBy = (el.getAttribute("aria-labelledby") || "")
+        .split(/\s+/)
+        .map((id) => (id ? document.getElementById(id)?.innerText : ""))
+        .join(" ");
+      const imageName = Array.from(el.querySelectorAll("img[alt], [role=img][aria-label], svg title"))
+        .map((n) => n.getAttribute("alt") || n.getAttribute("aria-label") || n.textContent || "")
+        .join(" ");
+      const text = (el.getAttribute("aria-label") || labelledBy || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el as HTMLInputElement).value || "")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 80);
@@ -84,6 +93,7 @@ export async function snapshot(page: Page): Promise<{ elements: Element[]; text:
         role: el.getAttribute("role") || "",
         text,
         href: el instanceof HTMLAnchorElement ? el.href : null,
+        newTab: el instanceof HTMLAnchorElement && el.target === "_blank",
         type: el.getAttribute("type"),
         inView: r.bottom > 0 && r.top < window.innerHeight,
       });
@@ -163,7 +173,18 @@ const coveredBy = (loc: Locator) =>
  * the href come last. Only if all fail is it reported, and as a tooling problem.
  * Also notes when a click "worked" but nothing on the page changed: a real UX signal.
  */
-export async function robustClick(page: Page, el: Element): Promise<{ note: string | null }> {
+export async function robustClick(page: Page, el: Element, allowedDomain: string): Promise<{ note: string | null }> {
+  // Links to other sites can't be followed (the test is locked to one site) and new tabs aren't
+  // watched, so both used to look like "nothing changed" and got reported as dead links.
+  if (el.href && /^https?:/.test(el.href)) {
+    if (!isSameSite(el.href, allowedDomain)) {
+      return { note: `This link goes to another site (${new URL(el.href).hostname}). The link works, but the test stays on ${allowedDomain}, so it was not followed.` };
+    }
+    if (el.newTab) {
+      await page.goto(el.href, { waitUntil: "domcontentloaded", timeout: 20_000 });
+      return { note: "This link opens in a new tab; it was followed here instead." };
+    }
+  }
   const loc = await resolve(page, el);
   if (!loc) throw new Error(`${TOOLING_PREFIX} the element "${el.text}" could not be found again (the page re-rendered). This is not evidence of a website problem.`);
   await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
@@ -172,6 +193,9 @@ export async function robustClick(page: Page, el: Element): Promise<{ note: stri
 
   let used: string | null = null;
   let cover: string | null = null;
+  let popup: Page | null = null;
+  const onPopup = (p: Page) => (popup = p);
+  page.on("popup", onPopup);
   try {
     await loc.click({ timeout: 4000 });
     used = "click";
@@ -195,8 +219,22 @@ export async function robustClick(page: Page, el: Element): Promise<{ note: stri
     await page.goto(el.href, { waitUntil: "domcontentloaded", timeout: 20_000 });
     used = "opened link";
   }
-  if (!used) throw new Error(`${TOOLING_PREFIX} could not click "${el.text}" (automation timed out). This is not evidence of a website problem.`);
+  if (!used) {
+    page.off("popup", onPopup);
+    throw new Error(`${TOOLING_PREFIX} could not click "${el.text}" (automation timed out). This is not evidence of a website problem.`);
+  }
   await page.waitForTimeout(800);
+  page.off("popup", onPopup);
+  const opened = popup as Page | null;
+  if (opened) {
+    const url = opened.url();
+    await opened.close().catch(() => {});
+    if (/^https?:/.test(url) && isSameSite(url, allowedDomain)) {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 });
+      return { note: "This control opened a new tab; it was followed here instead." };
+    }
+    return { note: "This control opened a new tab (another site or a blank page); the test stays on this site, so it was not followed. That is not a broken control." };
+  }
   const after = await pageFingerprint(page);
   const unchanged = before && after && before === after;
   if (cover) return { note: `The control was covered by another element ${cover}; a visitor clicking it would hit that instead.${unchanged ? " Clicking it directly also changed nothing." : ""}` };
@@ -246,7 +284,7 @@ function describeElements(elements: Element[]) {
   const inView = elements.filter((e) => e.inView);
   const rest = elements.filter((e) => !e.inView).slice(0, 60);
   const fmt = (e: Element) =>
-    `[${e.ref}] <${e.tag}${e.type ? ` type=${e.type}` : ""}${e.role ? ` role=${e.role}` : ""}> ${e.text}${e.href ? ` → ${e.href}` : ""}`;
+    `[${e.ref}] <${e.tag}${e.type ? ` type=${e.type}` : ""}${e.role ? ` role=${e.role}` : ""}> ${e.text}${e.href ? ` → ${e.href}` : ""}${e.newTab ? " (new tab)" : ""}`;
   return `In viewport:\n${inView.map(fmt).join("\n") || "(none)"}\n\nElsewhere on page:\n${rest.map(fmt).join("\n") || "(none)"}`;
 }
 
@@ -438,7 +476,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
         switch (decision.action) {
           case "click": {
             if (!el) throw new Error("No element selected");
-            const { note } = await robustClick(page, el);
+            const { note } = await robustClick(page, el, cfg.allowedDomain);
             if (note) result = note;
             break;
           }

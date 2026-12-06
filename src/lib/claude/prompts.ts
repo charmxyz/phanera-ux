@@ -151,6 +151,7 @@ export const browserAgentPrompt = {
             `You have at most ${input.maxActions} actions. Finish as soon as you can answer the task with evidence, or give up if you are genuinely stuck — that is a valid, useful result.`,
           ]),
       "Some menus and dropdowns open on hover, not on click: if clicking one shows nothing, use the hover action on it, then pick the item you want.",
+      "Image buttons and badges (app store badges, logos, icons) appear in the element list under their image's text. A link shown with an address (→ https://...) works and goes there, even to another site you may not visit. Don't report it as missing, unclickable or broken.",
       "Your previous actions include what you noted on each page. That is your memory: trust it, and don't reopen a page or popup to re-read something you already noted.",
       "",
       "Safety rules (non-negotiable):",

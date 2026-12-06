@@ -9,8 +9,11 @@ Fields marked **(Saffan to confirm)** are legal or business answers only the fou
 
 **App name:** Phanera: AI Usability Testing
 
-**Summary / tagline:**
-AI personas test your website in real browsers. Their findings become Jira work items, and each one is re-tested when you move it to Done.
+**Tagline (short; 59 characters):**
+See your website through your users' eyes, right from Jira.
+
+**App summary (250 characters max; this is 203):**
+Phanera sends AI personas to use your website the way real visitors do. You see exactly where people get confused or give up, and you get the results in minutes instead of waiting weeks for user testing.
 
 **Highlights** (title, then one line; pair each with a screenshot):
 
@@ -19,7 +22,21 @@ AI personas test your website in real browsers. Their findings become Jira work 
 3. **Re-tested when it's Done.** Phanera retries the task and comments "fixed", or moves the work item back to To Do.
 4. **Evidence in the work item.** Open the Phanera panel to see each persona's steps and screenshots, no extra login needed.
 
-**Description:**
+**More details (1000 characters max; this is 838; use the editor's bullet list for the four lines starting with "-"):**
+
+Phanera tests your website with AI personas. Each persona has its own reason for visiting, such as a commuter in a hurry or a careful first-time buyer. They use your site in a real browser and Phanera reports where they got stuck.
+
+What you can do in Jira:
+- Run a test from the Phanera page. Paste your site's address and choose whether the personas explore freely or try a specific task.
+- Turn the problems you care about into work items. Each one includes the severity, the page and what the personas saw.
+- Open the Phanera panel on a work item to see each persona's steps and screenshots.
+- Move a work item to Done and Phanera tests it again. It comments with the result and reopens the work item if the problem is still there.
+
+You need a Phanera account to use the app. Tests use your Phanera plan's credits.
+
+Language: English.
+
+**Description (longer version, if another field asks for one):**
 
 Phanera runs usability tests with AI personas. Each persona has a different motivation, like a commuter in a hurry or a careful first-time buyer, and uses your website in a real browser. Phanera reports where they got stuck, misread something or gave up.
 
@@ -34,7 +51,7 @@ With Phanera for Jira:
 
 **Pricing on Marketplace:** Free. (Testing is paid through your Phanera plan.)
 
-**Category:** Product & Software Development / Testing & QA (pick the closest available)
+**Categories (2):** Software development; Design and diagramming
 
 **Keywords:** usability testing, user testing, UX research, personas, website QA, accessibility, bug reporting, AI
 

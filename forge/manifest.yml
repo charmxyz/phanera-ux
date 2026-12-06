@@ -16,7 +16,18 @@ modules:
         function: admin-resolver
       render: native
       title: Phanera
+  # Full page for running tests: top bar Apps → Phanera.
+  jira:globalPage:
+    - key: phanera-global-page
+      resource: runner
+      resolver:
+        function: runner-resolver
+      render: native
+      title: Phanera
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
+    - key: runner-resolver
+      handler: index.runnerHandler
     - key: panel-resolver
       handler: index.panelHandler
     - key: admin-resolver
@@ -26,6 +37,8 @@ resources:
     path: src/frontend/panel.jsx
   - key: admin
     path: src/frontend/admin.jsx
+  - key: runner
+    path: src/frontend/runner.jsx
 permissions:
   scopes:
     # Check that the person changing settings is a Jira admin (/rest/api/3/mypermissions).

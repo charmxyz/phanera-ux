@@ -14,7 +14,7 @@ import type { ApiKeySummary } from "@/lib/api/keys";
 /** Lists the user's API keys and creates or revokes them. A new key is shown once, in a dialog. */
 export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
   const [keys, setKeys] = useState(initialKeys);
-  const [name, setName] = useState("Jira");
+  const [name, setName] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
@@ -61,8 +61,8 @@ export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
             create();
           }}
         >
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Key name, e.g. Jira" maxLength={60} aria-label="Key name" />
-          <Button type="submit" disabled={pending} className="shrink-0">
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Key name" maxLength={60} aria-label="Key name" />
+          <Button type="submit" disabled={pending || !name.trim()} className="shrink-0">
             {pending && !revoking ? <Loader2Icon className="animate-spin" /> : <PlusIcon />} Create key
           </Button>
         </form>

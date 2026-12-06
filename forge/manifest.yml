@@ -7,7 +7,7 @@ modules:
         function: panel-resolver
       render: native
       title: Phanera
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: https://www.phanera.com/brand/phanera-icon.svg
   # Settings page for Jira admins: Settings (gear) → Apps → Phanera. Connects a Phanera account.
   jira:adminPage:
     - key: phanera-admin-page
@@ -24,8 +24,28 @@ modules:
         function: runner-resolver
       render: native
       title: Phanera
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: https://www.phanera.com/brand/phanera-icon.svg
+  # Re-test a finding when its work item moves to Done (src/lib/retest.js).
+  trigger:
+    - key: phanera-retest-on-done
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+      filter:
+        # Ignore changes the app makes itself, such as moving a work item back to To Do.
+        ignoreSelf: true
+  # Checks a running re-test every minute until it finishes, then reports on the work item.
+  consumer:
+    - key: phanera-retest-checker
+      queue: retest-checks
+      function: retest-checker
   function:
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: retest-checker
+      handler: index.checkRetest
+      # Judging a finished re-test takes up to a couple of minutes.
+      timeoutSeconds: 300
     - key: runner-resolver
       handler: index.runnerHandler
     - key: panel-resolver

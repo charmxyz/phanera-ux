@@ -8,7 +8,7 @@
  * same finding is never filed twice, and on the work item itself as an issue property
  * (`phanera`), so the work item panel and later re-tests know which finding it came from.
  */
-import { asUser, route } from '@forge/api';
+import { asApp, asUser, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 
 // Phanera severity → Jira's default priority names.
@@ -50,10 +50,10 @@ async function pickIssueType(projectId) {
 }
 
 // ---- Atlassian Document Format (ADF) helpers for the description ----------------------
-const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
-const bold = (value) => text(value, [{ type: 'strong' }]);
-const link = (value, href) => text(value, [{ type: 'link', attrs: { href } }]);
-const paragraph = (...content) => ({ type: 'paragraph', content: content.filter(Boolean) });
+export const text = (value, marks) => ({ type: 'text', text: String(value), ...(marks ? { marks } : {}) });
+export const bold = (value) => text(value, [{ type: 'strong' }]);
+export const link = (value, href) => text(value, [{ type: 'link', attrs: { href } }]);
+export const paragraph = (...content) => ({ type: 'paragraph', content: content.filter(Boolean) });
 const heading = (value) => ({ type: 'heading', attrs: { level: 3 }, content: [text(value)] });
 const bullets = (items) => ({ type: 'bulletList', content: items.map((content) => ({ type: 'listItem', content: [paragraph(...content)] })) });
 
@@ -171,4 +171,63 @@ export async function fileFindings({ findings, test, website, projectId }) {
     created: created.map(({ finding, key }) => ({ findingId: finding.id, key })),
     failed: failed.map(({ finding, errors }) => ({ findingId: finding.id, message: Object.values(errors).join(' ') || 'Jira refused this work item.' })),
   };
+}
+
+// ---- Re-tests (milestone 4) ---------------------------------------------------------------
+// These run from a product event or a queue, where there is no signed-in person, so they act
+// as the app (`asApp()`). They only touch work items that carry the `phanera` property, i.e.
+// ones a Jira user filed from a Phanera finding.
+
+/** A work item's status category ('new', 'indeterminate' or 'done') and its `phanera` property, if any. */
+export async function getTrackedIssue(issueId) {
+  const response = await asApp().requestJira(route`/rest/api/3/issue/${issueId}?fields=status&properties=phanera`);
+  if (!response.ok) throw new Error(`Could not read work item ${issueId} (HTTP ${response.status}).`);
+  const body = await response.json();
+  return {
+    id: body.id,
+    key: body.key,
+    statusCategory: body.fields?.status?.statusCategory?.key ?? null,
+    phanera: body.properties?.phanera ?? null,
+  };
+}
+
+/** Saves the `phanera` property (merging the new values into what's there). */
+export async function updateIssueProperty(issueId, current, changes) {
+  await asApp().requestJira(route`/rest/api/3/issue/${issueId}/properties/phanera`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...current, ...changes }),
+  });
+}
+
+/**
+ * Adds a comment shown in a coloured panel: panelType is 'info', 'success', 'warning' or 'error'.
+ * `content` is a list of ADF paragraphs.
+ */
+export async function addPanelComment(issueId, panelType, content) {
+  const response = await asApp().requestJira(route`/rest/api/3/issue/${issueId}/comment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ body: { type: 'doc', version: 1, content: [{ type: 'panel', attrs: { panelType }, content }] } }),
+  });
+  if (!response.ok) console.error('Could not comment on work item', issueId, response.status, await response.text());
+}
+
+/**
+ * Moves a work item out of Done: to a "To Do" status if the workflow allows it, otherwise to an
+ * "In Progress" one. Returns the new status name, or null if no such move is available.
+ */
+export async function reopen(issueId) {
+  const response = await asApp().requestJira(route`/rest/api/3/issue/${issueId}/transitions`);
+  if (!response.ok) return null;
+  const { transitions = [] } = await response.json();
+  const to = (category) => transitions.find((t) => t.to?.statusCategory?.key === category);
+  const transition = to('new') ?? to('indeterminate');
+  if (!transition) return null;
+  const moved = await asApp().requestJira(route`/rest/api/3/issue/${issueId}/transitions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transition: { id: transition.id } }),
+  });
+  return moved.ok ? transition.to.name : null;
 }

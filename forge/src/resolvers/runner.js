@@ -8,7 +8,8 @@
  */
 import Resolver from '@forge/resolver';
 import { kvs } from '@forge/kvs';
-import { phaneraRequest } from '../lib/phanera';
+import { phaneraRequest, PHANERA_URL } from '../lib/phanera';
+import { connectWithKey, isJiraAdmin } from '../lib/connection';
 import { fileFindings, filedIssues, listProjects } from '../lib/jira';
 
 const resolver = new Resolver();
@@ -51,6 +52,18 @@ resolver.define('setCurrentWebsite', async ({ payload, context }) => {
   if (!UUID.test(payload?.id ?? '') || !context.accountId) return badId;
   await kvs.set(currentWebsiteKey(context.accountId), payload.id);
   return { ok: true, data: null };
+});
+
+/**
+ * For the first-run screen when the site isn't connected (or its key stopped working):
+ * whether this person can connect it themselves, and where to get a key.
+ */
+resolver.define('getConnectState', async () => ({ ok: true, data: { isAdmin: await isJiraAdmin(), phaneraUrl: PHANERA_URL } }));
+
+/** Connects the site from the first-run screen (Jira admins only; same rules as the settings page). */
+resolver.define('connect', async ({ payload }) => {
+  const result = await connectWithKey(payload?.apiKey);
+  return result.ok ? { ok: true, data: result.account } : result;
 });
 
 /** Adds a website by URL (or reuses an analysed one) and starts its analysis if needed. */

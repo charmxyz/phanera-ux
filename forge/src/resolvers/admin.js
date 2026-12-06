@@ -5,20 +5,10 @@
  * signed-in user's own Jira permissions, so a crafted request from a non-admin is refused.
  */
 import Resolver from '@forge/resolver';
-import { asUser, route } from '@forge/api';
-import { deleteApiKey, getApiKey, isValidKeyFormat, phaneraRequest, PHANERA_URL, saveApiKey } from '../lib/phanera';
+import { deleteApiKey, getApiKey, phaneraRequest, PHANERA_URL } from '../lib/phanera';
+import { connectWithKey, isJiraAdmin, notAdmin } from '../lib/connection';
 
 const resolver = new Resolver();
-
-/** True when the user calling the resolver is a Jira admin ("Administer Jira" permission). */
-async function isJiraAdmin() {
-  const response = await asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
-  if (!response.ok) return false;
-  const body = await response.json();
-  return body?.permissions?.ADMINISTER?.havePermission === true;
-}
-
-const notAdmin = { ok: false, code: 'forbidden', message: 'Only Jira admins can change the Phanera connection.' };
 
 /**
  * What the settings page shows when it opens: whether a key is stored and, if so, which
@@ -39,17 +29,9 @@ resolver.define('getSettings', async () => {
  * never leaves the app half-connected.
  */
 resolver.define('connect', async ({ payload }) => {
-  if (!(await isJiraAdmin())) return notAdmin;
-  const apiKey = typeof payload?.apiKey === 'string' ? payload.apiKey.trim() : '';
-  if (!isValidKeyFormat(apiKey)) {
-    return { ok: false, code: 'invalid_format', message: 'That does not look like a Phanera API key. Keys start with "phn_".' };
-  }
-
-  const me = await phaneraRequest('/api/v1/me', { apiKey });
-  if (!me.ok) return me;
-
-  await saveApiKey(apiKey);
-  return { ok: true, connected: true, account: me.data, phaneraUrl: PHANERA_URL };
+  const result = await connectWithKey(payload?.apiKey);
+  if (!result.ok) return result;
+  return { ok: true, connected: true, account: result.account, phaneraUrl: PHANERA_URL };
 });
 
 /** Forgets the stored key. The key itself stays valid in Phanera until revoked there. */

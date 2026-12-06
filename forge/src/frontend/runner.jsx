@@ -20,6 +20,8 @@ import ForgeReconciler, {
   Inline,
   Label,
   Link,
+  List,
+  ListItem,
   LoadingButton,
   Lozenge,
   ProgressBar,
@@ -46,12 +48,22 @@ const CUSTOM_TASK = '__custom__';
 // What each kind of test costs in Phanera credits (matches Phanera's TEST_CREDITS).
 const CREDITS = { explore: 3, goal: 1 };
 
-/** Calls a resolver and unwraps `{ ok, data }`, throwing a readable error otherwise. */
+/**
+ * Calls a resolver and unwraps `{ ok, data }`, throwing a readable error otherwise. The error
+ * keeps the resolver's `code` (e.g. 'not_connected') so screens can react to it.
+ */
 async function call(name, payload) {
   const result = await invoke(name, payload);
-  if (!result?.ok) throw new Error(result?.message ?? 'Something went wrong. Try again.');
+  if (!result?.ok) {
+    const error = new Error(result?.message ?? 'Something went wrong. Try again.');
+    error.code = result?.code;
+    throw error;
+  }
   return result.data;
 }
+
+// Errors that mean the Jira site has no working Phanera key: show the connect screen.
+const CONNECTION_PROBLEMS = ['not_connected', 'unauthorized'];
 
 /** Re-runs `fn` every POLL_MS while `active` is true. Stops when the screen changes. */
 function usePolling(fn, active) {
@@ -102,8 +114,11 @@ const Home = ({ go, websiteId: requested }) => {
   const [loadError, setLoadError] = useState(null);
   const [currentId, setCurrentId] = useState(null);
   const [adding, setAdding] = useState(false);
+  // Bumped after connecting, to load the overview again.
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
+    setLoadError(null);
     call('getOverview').then(
       (o) => {
         setOverview(o);
@@ -113,9 +128,9 @@ const Home = ({ go, websiteId: requested }) => {
         const known = (id) => (analysed.some((w) => w.id === id) ? id : null);
         setCurrentId(requested ?? known(o.currentWebsiteId) ?? known(o.tests[0]?.websiteId) ?? analysed[0]?.id ?? null);
       },
-      (e) => setLoadError(e.message),
+      (e) => setLoadError(e),
     );
-  }, [requested]);
+  }, [requested, loads]);
 
   // Remember the choice so the page opens on the same site next time.
   useEffect(() => {
@@ -123,10 +138,12 @@ const Home = ({ go, websiteId: requested }) => {
   }, [currentId, overview]);
 
   if (loadError) {
+    if (CONNECTION_PROBLEMS.includes(loadError.code)) {
+      return <Connect keyStoppedWorking={loadError.code === 'unauthorized'} onConnected={() => setLoads((n) => n + 1)} />;
+    }
     return (
       <SectionMessage appearance="warning" title="Phanera isn't available">
-        <Text>{loadError}</Text>
-        <Text>A Jira admin can connect Phanera in Settings → Apps → Phanera.</Text>
+        <Text>{loadError.message}</Text>
       </SectionMessage>
     );
   }
@@ -135,9 +152,12 @@ const Home = ({ go, websiteId: requested }) => {
   const { account, websites, tests } = overview;
   const analysed = websites.filter((w) => ANALYSED.includes(w.status));
   const signedIn = (
-    <Text>
-      Signed in to Phanera as <Strong>{account.email}</Strong> · {plural(account.tests.remaining, 'test credit')} left on the {account.plan} plan
-    </Text>
+    <Stack space="space.050">
+      <Text>
+        Signed in to Phanera as <Strong>{account.email}</Strong> · {plural(account.tests.remaining, 'test credit')} left on the {account.plan} plan
+      </Text>
+      <Text>Jira admins can change or disconnect the account in Settings → Apps → Phanera.</Text>
+    </Stack>
   );
 
   // First time: adding a website is the whole page.
@@ -217,6 +237,108 @@ const Home = ({ go, websiteId: requested }) => {
       </Stack>
 
       {signedIn}
+    </Stack>
+  );
+};
+
+/**
+ * First run: the Jira site isn't connected to Phanera yet (or its key stopped working).
+ * Jira admins connect it right here with an API key; everyone else is told who can.
+ * Disconnecting lives on the settings page (Settings → Apps → Phanera).
+ */
+const Connect = ({ keyStoppedWorking, onConnected }) => {
+  const [state, setState] = useState(null);
+  const [apiKey, setApiKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    call('getConnectState').then(setState, (e) => setError(e.message));
+  }, []);
+
+  const connect = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await call('connect', { apiKey });
+      onConnected();
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+
+  if (!state && !error) return <Spinner label="Loading" />;
+
+  return (
+    <Stack space="space.300">
+      <Stack space="space.100">
+        <Heading as="h2">Test your website with AI personas</Heading>
+        <Text>
+          Personas with different motivations use your site in real browsers and report what gets in their way. Their findings become Jira work items, and
+          Phanera re-tests each one when it's moved to Done.
+        </Text>
+      </Stack>
+
+      {keyStoppedWorking && (
+        <SectionMessage appearance="warning" title="The Phanera connection stopped working">
+          <Text>The saved API key was revoked or deleted in Phanera. Connect again with a new key.</Text>
+        </SectionMessage>
+      )}
+
+      {state?.isAdmin ? (
+        <Stack space="space.200">
+          <Heading as="h3">Connect your Phanera account</Heading>
+          <List type="ordered">
+            <ListItem>
+              <Text>
+                Sign in or create an account at{' '}
+                <Link href={state.phaneraUrl} openNewTab>
+                  phanera.com
+                </Link>
+                .
+              </Text>
+            </ListItem>
+            <ListItem>
+              <Text>
+                Open{' '}
+                <Link href={`${state.phaneraUrl}/dashboard/settings`} openNewTab>
+                  Settings → API keys
+                </Link>{' '}
+                and create a key.
+              </Text>
+            </ListItem>
+            <ListItem>
+              <Text>Paste it here. Everyone on this Jira site can then run tests with your account's credits.</Text>
+            </ListItem>
+          </List>
+          <Stack space="space.075">
+            <Label labelFor="apiKey">Phanera API key</Label>
+            <Box xcss={{ maxWidth: '640px' }}>
+              <Inline space="space.100" alignBlock="center">
+                <Box xcss={{ flexGrow: 1 }}>
+                  <Textfield id="apiKey" name="apiKey" type="password" placeholder="phn_…" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+                </Box>
+                <LoadingButton appearance="primary" isLoading={busy} isDisabled={!apiKey.trim()} onClick={connect}>
+                  Connect
+                </LoadingButton>
+              </Inline>
+            </Box>
+          </Stack>
+        </Stack>
+      ) : (
+        state && (
+          <SectionMessage appearance="information" title="Ask a Jira admin to connect Phanera">
+            <Text>A Jira admin can connect a Phanera account here, or in Settings → Apps → Phanera.</Text>
+          </SectionMessage>
+        )
+      )}
+
+      {error && (
+        <SectionMessage appearance="error">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
     </Stack>
   );
 };

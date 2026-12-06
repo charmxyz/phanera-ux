@@ -121,3 +121,11 @@ export const FindingsReportSchema = z.object({
   ),
 });
 export type FindingsReport = z.infer<typeof FindingsReportSchema>;
+
+// ---- Re-test verification ---------------------------------------------------
+export const RetestVerdictSchema = z.object({
+  verdict: z.enum(["fixed", "still_present", "inconclusive"]),
+  explanation: z.string().describe("What the re-test showed about this problem, max 2 short sentences"),
+  matching_finding: z.number().nullable().describe("Index of the re-test finding that is the same problem, or null"),
+});
+export type RetestVerdict = z.infer<typeof RetestVerdictSchema>;

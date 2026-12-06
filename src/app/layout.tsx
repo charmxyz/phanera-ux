@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CONSENT_KEY } from "@/lib/consent";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -29,14 +30,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster position="bottom-right" />
         {loadGoogleTag && (
-          <>
-            <Script src={`https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`} strategy="afterInteractive" />
-            <Script id="google-tag" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
+          // Consent mode: analytics cookies stay off until the visitor accepts (src/lib/consent.ts holds the
+          // same storage key). Set before GTM loads, so GTM is injected from here rather than as its own Script.
+          <Script id="google-tag" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`}
-            </Script>
-          </>
+window.gtag = gtag;
+var consent = null;
+try { consent = localStorage.getItem('${CONSENT_KEY}'); } catch (e) {}
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: consent === 'granted' ? 'granted' : 'denied'
+});
+gtag('js', new Date());
+dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+var s = document.createElement('script');
+s.async = true;
+s.src = 'https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}';
+document.head.appendChild(s);`}
+          </Script>
         )}
       </body>
     </html>

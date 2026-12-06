@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const UPDATED = "10 November 2026";
+const UPDATED = "6 December 2026";
 
 export default function Page() {
   return (
@@ -19,7 +19,8 @@ export default function Page() {
       </header>
       <div className="container-reading blog-prose mt-10">
         <p>
-          These terms apply when you use phanera.com and the Phanera app (the &quot;Service&quot;). By creating an account
+          These terms apply when you use phanera.com, the Phanera app, the Phanera API and Phanera for Jira (together,
+          the &quot;Service&quot;). By creating an account
           or using the Service, you agree to them. If you do not agree, do not use the Service.
         </p>
 
@@ -70,44 +71,61 @@ export default function Page() {
           <li>Unused tests do not roll over to the next month.</li>
         </ul>
 
-        <h2>7. Our property</h2>
+        <h2>7. API keys</h2>
+        <ul>
+          <li>You can create API keys in Settings to use the Phanera API or connect Phanera for Jira.</li>
+          <li>Keep your keys secret. Anything done with one of your keys counts as done by your account, including tests that use your credits.</li>
+          <li>Revoke a key straight away if you think someone else has it. We may revoke keys that are misused.</li>
+          <li>Do not use the API to get around plan limits or to overload the Service.</li>
+        </ul>
+
+        <h2>8. Phanera for Jira</h2>
+        <ul>
+          <li>Phanera for Jira is free to install from the Atlassian Marketplace. Tests run from Jira use your Phanera plan&apos;s credits, like tests run on phanera.com.</li>
+          <li>Once a Jira admin connects a Phanera account, people on that Jira site who can open the app can run tests and file findings with that account. Only connect an account you are happy for them to use.</li>
+          <li>When a work item filed from a finding moves to Done, the app re-tests it automatically. Each re-test uses credits.</li>
+          <li>These terms apply to your use of the app. Atlassian&apos;s terms apply to your use of Jira. Atlassian does not provide Phanera and is not responsible for it.</li>
+          <li>The app writes to Jira only what you ask it to, such as work items, comments and status changes from re-tests. You are responsible for what is filed in your Jira site.</li>
+        </ul>
+
+        <h2>9. Our property</h2>
         <p>
           The Service, including its software, design and branding, belongs to Phanera. The open-source code in our
           public repository is available under its own licence.
         </p>
 
-        <h2>8. Availability</h2>
+        <h2>10. Availability</h2>
         <p>
           We work to keep Phanera running, but the Service is provided &quot;as is&quot; and &quot;as available&quot;. We do
           not promise it will always be available, error-free or suitable for a particular purpose.
         </p>
 
-        <h2>9. Limitation of liability</h2>
+        <h2>11. Limitation of liability</h2>
         <p>
           To the extent the law allows, Phanera is not liable for indirect or consequential losses, such as lost profits,
           revenue or data. Our total liability for any claim is limited to the amount you paid us in the 12 months before
           the claim. Nothing in these terms limits liability that cannot be limited by law.
         </p>
 
-        <h2>10. Ending your use</h2>
+        <h2>12. Ending your use</h2>
         <p>
           You can stop using Phanera and ask us to delete your account at any time. We may suspend or close accounts that
-          break these terms. Sections 4, 5, 7 and 9 continue after your account ends.
+          break these terms. Sections 4, 5, 9 and 11 continue after your account ends.
         </p>
 
-        <h2>11. Changes to these terms</h2>
+        <h2>13. Changes to these terms</h2>
         <p>
           We may update these terms. If changes are significant, we will update the date above and tell signed-in users.
           If you keep using the Service after the change, you accept the new terms.
         </p>
 
-        <h2>12. Governing law</h2>
+        <h2>14. Governing law</h2>
         <p>
           These terms are governed by the laws of England and Wales. Disputes will be handled by the courts of England and
           Wales, unless your local consumer law gives you the right to bring a claim elsewhere.
         </p>
 
-        <h2>13. Contact</h2>
+        <h2>15. Contact</h2>
         <p>
           Questions about these terms: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>

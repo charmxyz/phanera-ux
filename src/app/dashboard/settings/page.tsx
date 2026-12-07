@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { requireSession, formatDate } from "@/lib/dashboard/queries";
 import { getUsageSummary } from "@/lib/usage/usage";
@@ -36,6 +35,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
         <BillingCard
           profile={profile}
           plan={usage.plan}
+          usage={usage}
           notice={typeof sp.billing === "string" ? sp.billing : undefined}
           stripeEnabled={isStripeConfigured()}
           paypalEnabled={isPaypalConfigured()}
@@ -49,11 +49,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           <CardDescription>{l.label} plan limits</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 text-sm">
-          <div className="grid gap-2">
-            <div className="flex justify-between"><span>Usability tests</span><span className="font-mono">{usage.remaining} of {usage.allowance} left{usage.period === "month" ? " this month" : ""}</span></div>
-            <Progress value={usage.allowance ? (usage.used / usage.allowance) * 100 : 0} className="h-1.5" />
-            {usage.topupBalance > 0 && <p className="text-xs text-muted-foreground">Includes {usage.topupBalance} top-up credits, which never expire.</p>}
-          </div>
           <Row label="Personas per test">{l.personasPerTest}</Row>
           <Row label="Pages per website analysis">{l.pagesPerScan}</Row>
           <Row label="Actions per persona">{l.maxActionsPerPersona}</Row>

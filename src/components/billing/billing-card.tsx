@@ -1,5 +1,6 @@
 import { CheckIcon, CreditCardIcon, LockIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { SubmitButton } from "./submit-button";
@@ -32,9 +33,10 @@ const FEATURES = [
 ];
 
 export function BillingCard({
-  profile, plan, notice, stripeEnabled, paypalEnabled, topupPacks, openTopup,
+  profile, plan, usage, notice, stripeEnabled, paypalEnabled, topupPacks, openTopup,
 }: {
   profile: ProfileRow; plan: PlanId; notice?: string; stripeEnabled: boolean; paypalEnabled: boolean;
+  usage: { used: number; remaining: number; allowance: number; topupBalance: number; period: "lifetime" | "month" };
   /** Packs whose Stripe Price is configured. */
   topupPacks: CreditPackId[];
   /** Open the top-up popup on load (links from "out of credits" messages). */
@@ -45,6 +47,10 @@ export function BillingCard({
   const ending = profile.cancel_at_period_end;
   const canBuy = (!paid || ending) && profile.billing_provider !== "comp";
   const canTopUp = paid && topupPacks.length > 0;
+  // The Stripe portal (cancel, card, invoices) for anyone with a Stripe customer: subscribers and top-up buyers.
+  const portal = stripeEnabled && Boolean(profile.stripe_customer_id);
+  const stripeSub = paid && profile.billing_provider === "stripe";
+  const paypal = paid && profile.billing_provider === "paypal";
 
   return (
     <Card id="billing" className="scroll-mt-6 gap-0 py-0">
@@ -66,33 +72,47 @@ export function BillingCard({
         </div>
       )}
 
-      {paid && (profile.billing_provider !== "comp" || canTopUp) && (
-        <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-          {canTopUp && (
-            <TopupDialog
-              packs={topupPacks}
-              defaultOpen={openTopup}
-              label="Top up credits"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            />
-          )}
-          {profile.billing_provider === "stripe" && stripeEnabled && (
-            <form action={openStripePortal}>
-              <SubmitButton className="border border-border bg-card hover:bg-accent"><CreditCardIcon className="size-4" />Manage billing &amp; invoices</SubmitButton>
-            </form>
-          )}
-          {profile.billing_provider === "paypal" && !ending && (
-            <form action={cancelPaypal}>
-              <SubmitButton confirm="Cancel your PayPal subscription? You keep Startup until the end of the paid period." className="border border-border bg-card hover:bg-accent">
-                Cancel subscription
-              </SubmitButton>
-            </form>
-          )}
-          {profile.billing_provider === "paypal" && (
-            <p className="text-xs text-muted-foreground">Receipts are in your PayPal account.</p>
-          )}
+      <div className="grid gap-4 px-5 py-4">
+        {/* Credits left, worded like the sidebar. */}
+        <div className="grid gap-2">
+          <div className="flex justify-between gap-4 text-sm">
+            <span>Usability tests</span>
+            <span className="font-mono">{usage.remaining} of {usage.allowance} left{usage.period === "month" ? " this month" : ""}</span>
+          </div>
+          <Progress value={usage.allowance ? (usage.used / usage.allowance) * 100 : 0} className="h-1.5" />
+          {usage.topupBalance > 0 && <p className="text-xs text-muted-foreground">Includes {usage.topupBalance} top-up credits, which never expire.</p>}
         </div>
-      )}
+
+        {(canTopUp || portal || paypal) && (
+          <div className="flex flex-wrap items-center gap-3">
+            {canTopUp && (
+              <TopupDialog
+                packs={topupPacks}
+                defaultOpen={openTopup}
+                label="Top up credits"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              />
+            )}
+            {portal && (
+              <form action={openStripePortal}>
+                <SubmitButton className="border border-border bg-card hover:bg-accent">
+                  <CreditCardIcon className="size-4" />
+                  {stripeSub ? "Manage or cancel subscription" : "Invoices"}
+                </SubmitButton>
+              </form>
+            )}
+            {paypal && !ending && (
+              <form action={cancelPaypal}>
+                <SubmitButton confirm="Cancel your PayPal subscription? You keep Startup until the end of the paid period." className="border border-border bg-card hover:bg-accent">
+                  Cancel subscription
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+        )}
+        {stripeSub && portal && <p className="-mt-2 text-xs text-muted-foreground">Cancel, change your card or download invoices in Stripe&apos;s secure billing portal.</p>}
+        {paypal && <p className="-mt-2 text-xs text-muted-foreground">Receipts are in your PayPal account.</p>}
+      </div>
 
       {canBuy && (
         <div className="grid gap-5 px-5 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:items-center">
@@ -135,7 +155,7 @@ export function BillingCard({
 }
 
 function statusLine(p: ProfileRow) {
-  if (p.billing_provider === "comp") return "Complimentary access.";
+  if (p.billing_provider === "comp") return "Complimentary access. Nothing to pay or cancel.";
   const via = p.billing_provider === "paypal" ? "PayPal" : "card";
   const date = p.current_period_end ? formatDate(p.current_period_end).split(",")[0] : null;
   if (p.cancel_at_period_end) return date ? `Cancelled. Access until ${date}.` : "Cancelled.";

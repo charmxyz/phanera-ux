@@ -9,6 +9,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Progress } from "@/components/ui/progress";
 import { Logo } from "@/components/brand/logo";
+import { TopupDialog } from "@/components/billing/topup-dialog";
+import type { CreditPackId } from "@/lib/usage/plans";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon, exact: true },
@@ -18,8 +20,10 @@ const NAV = [
   { href: "/dashboard/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-export function AppSidebar({ email, planLabel, used, remaining, allowance, period, canTopUp }: {
-  email: string; planLabel: string; used: number; remaining: number; allowance: number; period: "lifetime" | "month"; canTopUp: boolean;
+export function AppSidebar({ email, planLabel, used, remaining, allowance, period, topupPacks }: {
+  email: string; planLabel: string; used: number; remaining: number; allowance: number; period: "lifetime" | "month";
+  /** Top-up packs this user can buy (empty unless on Startup). */
+  topupPacks: CreditPackId[];
 }) {
   const pathname = usePathname();
   return (
@@ -56,7 +60,7 @@ export function AppSidebar({ email, planLabel, used, remaining, allowance, perio
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">Usability tests {period === "lifetime" ? "included" : "this month"}</p>
             {planLabel === "Free" && <Link href="/dashboard/settings#billing" className="text-xs font-medium hover:underline">Upgrade</Link>}
-            {canTopUp && <Link href="/dashboard/settings#top-up" className="text-xs font-medium hover:underline">Top up</Link>}
+            <TopupDialog packs={topupPacks} className="text-xs font-medium hover:underline" />
           </div>
         </div>
         <div className="flex items-center gap-2 px-1">

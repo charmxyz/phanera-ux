@@ -40,7 +40,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           stripeEnabled={isStripeConfigured()}
           paypalEnabled={isPaypalConfigured()}
           topupPacks={topupPacksAvailable()}
-          topupBalance={usage.topupBalance}
+          openTopup={sp.topup === "1"}
         />
       )}
       <Card>

@@ -63,7 +63,7 @@ export const STARTUP_PRICE = { label: "£25", amount: "25.00", currency: "GBP" }
  * (STRIPE_TOPUP_<id>_PRICE_ID); `credits` here is what we add once Stripe confirms payment.
  */
 export const CREDIT_PACKS = [
-  { id: "10", credits: 10, label: "£25", note: "Another month's worth" },
-  { id: "50", credits: 50, label: "£100", note: "Best value: £2 a credit" },
+  { id: "10", credits: 10, label: "£25", was: null, perTest: "£2.50", best: false },
+  { id: "50", credits: 50, label: "£100", was: "£125", perTest: "£2", best: true },
 ] as const;
 export type CreditPackId = (typeof CREDIT_PACKS)[number]["id"];

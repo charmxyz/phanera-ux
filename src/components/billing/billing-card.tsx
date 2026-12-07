@@ -3,8 +3,9 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { SubmitButton } from "./submit-button";
-import { startStripeCheckout, startPaypalCheckout, openStripePortal, cancelPaypal, startTopupCheckout } from "@/app/actions/billing";
-import { CREDIT_PACKS, PLAN_LIMITS, STARTUP_PRICE, type CreditPackId, type PlanId } from "@/lib/usage/plans";
+import { startStripeCheckout, startPaypalCheckout, openStripePortal, cancelPaypal } from "@/app/actions/billing";
+import { PLAN_LIMITS, STARTUP_PRICE, type CreditPackId, type PlanId } from "@/lib/usage/plans";
+import { TopupDialog } from "./topup-dialog";
 import { formatDate } from "@/lib/dashboard/queries";
 import type { ProfileRow } from "@/types/database";
 
@@ -31,17 +32,19 @@ const FEATURES = [
 ];
 
 export function BillingCard({
-  profile, plan, notice, stripeEnabled, paypalEnabled, topupPacks, topupBalance,
+  profile, plan, notice, stripeEnabled, paypalEnabled, topupPacks, openTopup,
 }: {
   profile: ProfileRow; plan: PlanId; notice?: string; stripeEnabled: boolean; paypalEnabled: boolean;
   /** Packs whose Stripe Price is configured. */
   topupPacks: CreditPackId[];
-  topupBalance: number;
+  /** Open the top-up popup on load (links from "out of credits" messages). */
+  openTopup?: boolean;
 }) {
   const paid = plan === "startup";
   const n = notice ? NOTICE[notice] : undefined;
   const ending = profile.cancel_at_period_end;
   const canBuy = (!paid || ending) && profile.billing_provider !== "comp";
+  const canTopUp = paid && topupPacks.length > 0;
 
   return (
     <Card id="billing" className="scroll-mt-6 gap-0 py-0">
@@ -63,8 +66,16 @@ export function BillingCard({
         </div>
       )}
 
-      {paid && profile.billing_provider !== "comp" && (
+      {paid && (profile.billing_provider !== "comp" || canTopUp) && (
         <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+          {canTopUp && (
+            <TopupDialog
+              packs={topupPacks}
+              defaultOpen={openTopup}
+              label="Top up credits"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            />
+          )}
           {profile.billing_provider === "stripe" && stripeEnabled && (
             <form action={openStripePortal}>
               <SubmitButton className="border border-border bg-card hover:bg-accent"><CreditCardIcon className="size-4" />Manage billing &amp; invoices</SubmitButton>
@@ -80,30 +91,6 @@ export function BillingCard({
           {profile.billing_provider === "paypal" && (
             <p className="text-xs text-muted-foreground">Receipts are in your PayPal account.</p>
           )}
-        </div>
-      )}
-
-      {paid && topupPacks.length > 0 && (
-        <div id="top-up" className="grid scroll-mt-6 gap-3 border-t border-border px-5 py-4">
-          <div>
-            <p className="text-sm font-medium">Top up credits</p>
-            <p className="text-xs text-muted-foreground">
-              One-off payment by card. Top-up credits never expire and are used after your monthly tests run out.
-              {topupBalance > 0 && ` You have ${topupBalance} left.`}
-            </p>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {CREDIT_PACKS.filter((p) => topupPacks.includes(p.id)).map((p) => (
-              <form key={p.id} action={startTopupCheckout} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
-                <input type="hidden" name="pack" value={p.id} />
-                <div>
-                  <p className="text-sm font-medium">{p.credits} credits · {p.label}</p>
-                  <p className="text-xs text-muted-foreground">{p.note}</p>
-                </div>
-                <SubmitButton className="h-8 bg-primary px-3 text-primary-foreground hover:bg-primary/90">Buy</SubmitButton>
-              </form>
-            ))}
-          </div>
         </div>
       )}
 

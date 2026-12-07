@@ -237,7 +237,7 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
               {usage.period === "lifetime" ? (
                 <Link href="/dashboard/settings#billing" className="font-medium underline underline-offset-2">Upgrade to Startup</Link>
               ) : (
-                <Link href="/dashboard/settings#top-up" className="font-medium underline underline-offset-2">Top up credits</Link>
+                <Link href="/dashboard/settings?topup=1#billing" className="font-medium underline underline-offset-2">Top up credits</Link>
               )}
             </AlertDescription>
           </Alert>

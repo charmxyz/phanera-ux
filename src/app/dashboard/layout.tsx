@@ -18,7 +18,7 @@ async function SidebarWithData() {
       remaining={usage.remaining}
       allowance={usage.allowance}
       period={usage.period}
-      canTopUp={usage.plan === "startup" && topupPacksAvailable().length > 0}
+      topupPacks={usage.plan === "startup" ? topupPacksAvailable() : []}
     />
   );
 }

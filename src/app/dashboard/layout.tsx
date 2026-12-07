@@ -5,11 +5,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { requireSession } from "@/lib/dashboard/queries";
 import { getUsageSummary } from "@/lib/usage/usage";
+import { topupPacksAvailable } from "@/lib/env";
 
 async function SidebarWithData() {
   const { user } = await requireSession();
   const usage = await getUsageSummary(user.id);
-  return <AppSidebar email={user.email ?? ""} planLabel={usage.limits.label} used={usage.used} allowance={usage.allowance} period={usage.period} />;
+  return (
+    <AppSidebar
+      email={user.email ?? ""}
+      planLabel={usage.limits.label}
+      used={usage.used}
+      remaining={usage.remaining}
+      allowance={usage.allowance}
+      period={usage.period}
+      canTopUp={usage.plan === "startup" && topupPacksAvailable().length > 0}
+    />
+  );
 }
 
 function SidebarSkeleton() {

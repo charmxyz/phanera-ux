@@ -156,6 +156,18 @@ export type UsageRow = {
   created_at: string;
 };
 
+export type TopupCreditRow = {
+  id: string;
+  user_id: string;
+  test_id: string | null;
+  /** Positive = credits bought, negative = credits spent on a test. */
+  quantity: number;
+  stripe_checkout_session_id: string | null;
+  amount_paid: number | null;
+  currency: string | null;
+  created_at: string;
+};
+
 export type PendingIntentRow = {
   id: string;
   normalized_url: string;
@@ -191,6 +203,7 @@ export type Database = {
         "test_id" | "user_id" | "title" | "description" | "category" | "severity" | "confidence" | "recommendation"
       >;
       usage: Table<UsageRow, "user_id" | "usage_type">;
+      topup_credits: Table<TopupCreditRow, "user_id" | "quantity">;
       pending_auth_intents: Table<PendingIntentRow, "normalized_url" | "state_token_hash" | "expires_at">;
       api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
     };

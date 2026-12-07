@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { env } from "@/lib/env";
-import { stripe, syncStripeSubscription } from "@/lib/billing/stripe";
+import { fulfillTopup, stripe, syncStripeSubscription } from "@/lib/billing/stripe";
 
-/** Stripe webhook: keeps each profile's plan in step with its subscription. */
+/** Stripe webhook: keeps each profile's plan in step with its subscription, and adds bought top-ups. */
 export async function POST(request: NextRequest) {
   const secret = env.stripeWebhookSecret();
   const signature = request.headers.get("stripe-signature");
@@ -18,9 +18,11 @@ export async function POST(request: NextRequest) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
-        const sub = event.data.object.subscription;
-        if (sub) await syncStripeSubscription(typeof sub === "string" ? sub : sub.id);
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
+        const session = event.data.object;
+        if (session.mode === "payment") await fulfillTopup(session.id);
+        else if (session.subscription) await syncStripeSubscription(typeof session.subscription === "string" ? session.subscription : session.subscription.id);
         break;
       }
       case "customer.subscription.created":

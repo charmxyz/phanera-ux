@@ -3,8 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { SubmitButton } from "./submit-button";
-import { startStripeCheckout, startPaypalCheckout, openStripePortal, cancelPaypal } from "@/app/actions/billing";
-import { PLAN_LIMITS, STARTUP_PRICE, type PlanId } from "@/lib/usage/plans";
+import { startStripeCheckout, startPaypalCheckout, openStripePortal, cancelPaypal, startTopupCheckout } from "@/app/actions/billing";
+import { CREDIT_PACKS, PLAN_LIMITS, STARTUP_PRICE, type CreditPackId, type PlanId } from "@/lib/usage/plans";
 import { formatDate } from "@/lib/dashboard/queries";
 import type { ProfileRow } from "@/types/database";
 
@@ -15,6 +15,9 @@ const NOTICE: Record<string, { text: string; tone?: "destructive" }> = {
   cancelled_sub: { text: "Your subscription is cancelled. You keep Startup until the end of the paid period." },
   already: { text: "You already have an active Startup subscription." },
   unavailable: { text: "That payment option isn't available right now.", tone: "destructive" },
+  topup: { text: "Credits added. Thanks for topping up!" },
+  topup_pending: { text: "Payment received. Your credits appear as soon as Stripe confirms it, usually within a minute." },
+  topup_startup_only: { text: "Top-ups are for Startup subscribers. Subscribe first, then top up whenever you need more.", tone: "destructive" },
   error: { text: "We couldn't confirm that payment. If you were charged, it will activate shortly; otherwise please try again.", tone: "destructive" },
 };
 
@@ -28,9 +31,12 @@ const FEATURES = [
 ];
 
 export function BillingCard({
-  profile, plan, notice, stripeEnabled, paypalEnabled,
+  profile, plan, notice, stripeEnabled, paypalEnabled, topupPacks, topupBalance,
 }: {
   profile: ProfileRow; plan: PlanId; notice?: string; stripeEnabled: boolean; paypalEnabled: boolean;
+  /** Packs whose Stripe Price is configured. */
+  topupPacks: CreditPackId[];
+  topupBalance: number;
 }) {
   const paid = plan === "startup";
   const n = notice ? NOTICE[notice] : undefined;
@@ -40,7 +46,7 @@ export function BillingCard({
   return (
     <Card id="billing" className="scroll-mt-6 gap-0 py-0">
       {/* Waiting on the provider's confirmation: refresh until the plan flips. */}
-      <AutoRefresh active={notice === "pending" && !paid} intervalMs={4000} />
+      <AutoRefresh active={(notice === "pending" && !paid) || notice === "topup_pending"} intervalMs={4000} />
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <p className="font-medium">Plan &amp; billing</p>
@@ -74,6 +80,30 @@ export function BillingCard({
           {profile.billing_provider === "paypal" && (
             <p className="text-xs text-muted-foreground">Receipts are in your PayPal account.</p>
           )}
+        </div>
+      )}
+
+      {paid && topupPacks.length > 0 && (
+        <div id="top-up" className="grid scroll-mt-6 gap-3 border-t border-border px-5 py-4">
+          <div>
+            <p className="text-sm font-medium">Top up credits</p>
+            <p className="text-xs text-muted-foreground">
+              One-off payment by card. Top-up credits never expire and are used after your monthly tests run out.
+              {topupBalance > 0 && ` You have ${topupBalance} left.`}
+            </p>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {CREDIT_PACKS.filter((p) => topupPacks.includes(p.id)).map((p) => (
+              <form key={p.id} action={startTopupCheckout} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+                <input type="hidden" name="pack" value={p.id} />
+                <div>
+                  <p className="text-sm font-medium">{p.credits} credits · {p.label}</p>
+                  <p className="text-xs text-muted-foreground">{p.note}</p>
+                </div>
+                <SubmitButton className="h-8 bg-primary px-3 text-primary-foreground hover:bg-primary/90">Buy</SubmitButton>
+              </form>
+            ))}
+          </div>
         </div>
       )}
 

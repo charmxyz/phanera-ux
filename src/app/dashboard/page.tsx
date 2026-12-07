@@ -39,7 +39,7 @@ export default async function DashboardPage() {
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <Stat label="Completed tests" value={completed} />
-            <Stat label="Usability tests left" value={`${usage.remaining} / ${usage.allowance}`} hint={usage.period === "lifetime" ? `${usage.limits.label} plan, lifetime` : "This month"} />
+            <Stat label="Usability tests left" value={`${usage.remaining} of ${usage.allowance}`} hint={usage.period === "lifetime" ? `${usage.limits.label} plan, lifetime` : "This month"} />
             <Stat label="Websites" value={websites.length} />
           </div>
 

@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { env } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { applySubscription } from "./sync";
 
 let client: Stripe | null = null;
@@ -29,4 +30,33 @@ export async function syncStripeSubscription(subscriptionId: string) {
     cancelAtPeriodEnd: sub.cancel_at_period_end || sub.cancel_at != null,
     stripeCustomerId: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
   });
+}
+
+/**
+ * Records a paid top-up pack from its Checkout Session. The webhook and the return page both
+ * call this; the unique session id means the credits are only ever added once.
+ * Returns null while the payment isn't confirmed yet (or if the session isn't a top-up).
+ */
+export async function fulfillTopup(sessionId: string): Promise<{ credits: number } | null> {
+  const session = await stripe().checkout.sessions.retrieve(sessionId);
+  if (session.mode !== "payment" || session.metadata?.kind !== "topup") return null;
+  if (session.payment_status !== "paid") return null;
+  const userId = session.metadata.userId ?? session.client_reference_id;
+  const credits = Number(session.metadata.credits);
+  if (!userId || !Number.isInteger(credits) || credits <= 0) throw new Error(`Top-up session ${session.id} has bad metadata.`);
+
+  const { error } = await createAdminClient()
+    .from("topup_credits")
+    .upsert(
+      {
+        user_id: userId,
+        quantity: credits,
+        stripe_checkout_session_id: session.id,
+        amount_paid: session.amount_total,
+        currency: session.currency,
+      },
+      { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`Could not record top-up ${session.id}: ${error.message}`);
+  return { credits };
 }

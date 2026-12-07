@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertPublicUrl, safeFetch } from "@/lib/validation/network";
-import { getUsageSummary } from "@/lib/usage/usage";
+import { getUsageSummary, refundTestRun } from "@/lib/usage/usage";
 import { enqueueTestRun } from "@/lib/jobs/dispatch";
 import { PersonaSchema } from "@/lib/claude/schemas";
 import type { Json } from "@/types/database";
@@ -50,7 +50,7 @@ export async function createTestFor(userId: string, input: z.input<typeof Create
         error:
           usage.period === "lifetime"
             ? `You've used all ${usage.allowance} usability tests included in the ${usage.limits.label} plan.`
-            : `You've used all ${usage.allowance} usability tests for this month on the ${usage.limits.label} plan.`,
+            : `You've used all ${usage.allowance} usability tests for this month on the ${usage.limits.label} plan. Top up in Settings to keep testing.`,
       };
     }
     if (usage.remaining < credits) {
@@ -103,13 +103,17 @@ export async function createTestFor(userId: string, input: z.input<typeof Create
       )
       .select("id");
     await db.from("sessions").insert((personaRows ?? []).map((p) => ({ test_id: test.id, persona_id: p.id, user_id: userId })));
-    await db.from("usage").insert({ user_id: userId, test_id: test.id, usage_type: "test_run", quantity: credits });
+    // Spend the monthly allowance first, then bought top-ups (which never expire).
+    const fromPlan = Math.min(credits, usage.planRemaining);
+    const fromTopup = credits - fromPlan;
+    if (fromPlan > 0) await db.from("usage").insert({ user_id: userId, test_id: test.id, usage_type: "test_run", quantity: fromPlan });
+    if (fromTopup > 0) await db.from("topup_credits").insert({ user_id: userId, test_id: test.id, quantity: -fromTopup });
 
     try {
       await enqueueTestRun(test.id);
     } catch (e) {
       await db.from("tests").update({ status: "failed", error: "Could not start the test worker." }).eq("id", test.id);
-      await db.from("usage").delete().eq("test_id", test.id).eq("usage_type", "test_run");
+      await refundTestRun(userId, test.id);
       throw e;
     }
     return { ok: true, testId: test.id };

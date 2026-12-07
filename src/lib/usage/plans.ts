@@ -56,3 +56,14 @@ export const BILLING_COLUMNS = "plan, billing_provider, current_period_end, canc
 
 /** Display price. The amount actually charged is set on the Stripe Price / PayPal plan. */
 export const STARTUP_PRICE = { label: "£25", amount: "25.00", currency: "GBP" } as const;
+
+/**
+ * One-off top-ups for Startup subscribers. Credits never expire and are spent after the monthly
+ * allowance runs out. The amount actually charged is set on each pack's Stripe Price
+ * (STRIPE_TOPUP_<id>_PRICE_ID); `credits` here is what we add once Stripe confirms payment.
+ */
+export const CREDIT_PACKS = [
+  { id: "10", credits: 10, label: "£25", note: "Another month's worth" },
+  { id: "50", credits: 50, label: "£100", note: "Best value: £2 a credit" },
+] as const;
+export type CreditPackId = (typeof CREDIT_PACKS)[number]["id"];

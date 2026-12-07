@@ -36,6 +36,8 @@ export const env = {
   stripeSecretKey: () => optional("STRIPE_SECRET_KEY"),
   stripeWebhookSecret: () => optional("STRIPE_WEBHOOK_SECRET"),
   stripePriceId: () => optional("STRIPE_PRICE_ID"),
+  /** One-time Stripe Prices for the top-up packs in src/lib/usage/plans.ts (CREDIT_PACKS). */
+  stripeTopupPriceId: (pack: "10" | "50") => optional(`STRIPE_TOPUP_${pack}_PRICE_ID`),
   paypalClientId: () => optional("PAYPAL_CLIENT_ID"),
   paypalClientSecret: () => optional("PAYPAL_CLIENT_SECRET"),
   paypalPlanId: () => optional("PAYPAL_PLAN_ID"),
@@ -49,6 +51,12 @@ export const env = {
 
 export function isStripeConfigured() {
   return Boolean(env.stripeSecretKey() && env.stripePriceId());
+}
+
+/** Top-up packs that can be bought right now (Stripe set up and the pack's Price configured). */
+export function topupPacksAvailable(): ("10" | "50")[] {
+  if (!env.stripeSecretKey()) return [];
+  return (["10", "50"] as const).filter((id) => env.stripeTopupPriceId(id));
 }
 
 export function isPaypalConfigured() {

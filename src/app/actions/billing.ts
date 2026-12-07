@@ -4,12 +4,20 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env, isPaypalConfigured, isStripeConfigured } from "@/lib/env";
-import { effectivePlan } from "@/lib/usage/plans";
+import { CREDIT_PACKS, effectivePlan } from "@/lib/usage/plans";
 import { stripe } from "@/lib/billing/stripe";
 import { cancelPaypalSubscription, createPaypalSubscription, syncPaypalSubscription } from "@/lib/billing/paypal";
 
 const SETTINGS = "/dashboard/settings";
 const back = (state: string) => `${SETTINGS}?billing=${state}#billing`;
+
+/** The user's Stripe customer, created on first checkout. */
+async function stripeCustomer(user: { id: string; email?: string | null }, profile: { stripe_customer_id: string | null; email: string }) {
+  if (profile.stripe_customer_id) return profile.stripe_customer_id;
+  const customer = (await stripe().customers.create({ email: user.email ?? profile.email, metadata: { userId: user.id } })).id;
+  await createAdminClient().from("profiles").update({ stripe_customer_id: customer }).eq("id", user.id);
+  return customer;
+}
 
 async function loadProfile() {
   const user = await getUser();
@@ -26,11 +34,7 @@ export async function startStripeCheckout() {
   if (effectivePlan(profile) === "startup" && !profile.cancel_at_period_end) redirect(back("already"));
 
   const s = stripe();
-  let customer = profile.stripe_customer_id;
-  if (!customer) {
-    customer = (await s.customers.create({ email: user.email ?? profile.email, metadata: { userId: user.id } })).id;
-    await createAdminClient().from("profiles").update({ stripe_customer_id: customer }).eq("id", user.id);
-  }
+  const customer = await stripeCustomer(user, profile);
   const app = env.appOrigin();
   let session: Awaited<ReturnType<typeof s.checkout.sessions.create>>;
   try {
@@ -52,6 +56,39 @@ export async function startStripeCheckout() {
   }
   if (!session.url) redirect(back("error"));
   redirect(session.url);
+}
+
+/** Buy a one-off top-up pack (Startup only): Stripe Checkout in payment mode. */
+export async function startTopupCheckout(formData: FormData) {
+  const pack = CREDIT_PACKS.find((p) => p.id === formData.get("pack"));
+  const price = pack && env.stripeTopupPriceId(pack.id);
+  if (!pack || !price || !env.stripeSecretKey()) redirect(back("unavailable"));
+  const { user, profile } = await loadProfile();
+  if (effectivePlan(profile) !== "startup") redirect(back("topup_startup_only"));
+
+  const customer = await stripeCustomer(user, profile);
+  const metadata = { kind: "topup", userId: user.id, pack: pack.id, credits: String(pack.credits) };
+  const app = env.appOrigin();
+  let url: string | null;
+  try {
+    ({ url } = await stripe().checkout.sessions.create({
+      mode: "payment",
+      customer,
+      client_reference_id: user.id,
+      line_items: [{ price, quantity: 1 }],
+      metadata,
+      payment_intent_data: { metadata },
+      // A paid invoice, so the top-up sits next to the subscription invoices in the billing portal.
+      invoice_creation: { enabled: true },
+      success_url: `${app}/dashboard/billing/stripe?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${app}${back("cancelled")}`,
+    }));
+  } catch (e) {
+    console.error("[stripe] could not start top-up checkout", e);
+    redirect(back("error"));
+  }
+  if (!url) redirect(back("error"));
+  redirect(url);
 }
 
 /** Stripe's hosted portal: change card, see invoices, cancel. */

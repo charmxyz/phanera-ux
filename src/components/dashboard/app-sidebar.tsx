@@ -18,9 +18,10 @@ const NAV = [
   { href: "/dashboard/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-export function AppSidebar({ email, planLabel, used, allowance, period }: { email: string; planLabel: string; used: number; allowance: number; period: "lifetime" | "month" }) {
+export function AppSidebar({ email, planLabel, used, remaining, allowance, period, canTopUp }: {
+  email: string; planLabel: string; used: number; remaining: number; allowance: number; period: "lifetime" | "month"; canTopUp: boolean;
+}) {
   const pathname = usePathname();
-  const remaining = Math.max(0, allowance - used);
   return (
     <Sidebar>
       <SidebarHeader className="h-14 justify-center px-4">
@@ -55,6 +56,7 @@ export function AppSidebar({ email, planLabel, used, allowance, period }: { emai
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">Usability tests {period === "lifetime" ? "included" : "this month"}</p>
             {planLabel === "Free" && <Link href="/dashboard/settings#billing" className="text-xs font-medium hover:underline">Upgrade</Link>}
+            {canTopUp && <Link href="/dashboard/settings#top-up" className="text-xs font-medium hover:underline">Top up</Link>}
           </div>
         </div>
         <div className="flex items-center gap-2 px-1">

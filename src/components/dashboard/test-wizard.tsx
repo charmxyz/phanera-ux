@@ -234,7 +234,11 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
           <Alert variant="destructive" className="mt-3">
             <AlertDescription>
               You&apos;ve used all {usage.allowance} usability tests {usage.period === "lifetime" ? `included in the ${limits.planLabel} plan` : "for this month"}.{" "}
-              {usage.period === "lifetime" && <Link href="/dashboard/settings#billing" className="font-medium underline underline-offset-2">Upgrade to Startup</Link>}
+              {usage.period === "lifetime" ? (
+                <Link href="/dashboard/settings#billing" className="font-medium underline underline-offset-2">Upgrade to Startup</Link>
+              ) : (
+                <Link href="/dashboard/settings#top-up" className="font-medium underline underline-offset-2">Top up credits</Link>
+              )}
             </AlertDescription>
           </Alert>
         )}

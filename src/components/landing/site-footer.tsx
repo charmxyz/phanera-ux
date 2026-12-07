@@ -19,6 +19,7 @@ export function SiteFooter() {
           <Link href="/#product" className="hover:text-foreground">Product</Link>
           <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
           <Link href="/blog" className="hover:text-foreground">Blog</Link>
+          <Link href="/integrations" className="hover:text-foreground">Integrations</Link>
           <Link href="/self-host" className="hover:text-foreground">Self-hosting</Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub</a>
           <Link href="/login" className="hover:text-foreground">Login</Link>

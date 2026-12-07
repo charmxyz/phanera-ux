@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { CheckIcon, CopyIcon, KeyRoundIcon, Loader2Icon, PlusIcon } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,7 +52,10 @@ export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
     <Card>
       <CardHeader>
         <CardTitle className="text-sm">API keys</CardTitle>
-        <CardDescription>Connect other tools to Phanera, such as the Phanera app for Jira. A key acts as your account, so keep it private.</CardDescription>
+        <CardDescription>
+          Connect other tools to Phanera. A key acts as your account, so keep it private.{" "}
+          <Link href="/integrations" className="underline underline-offset-4 hover:text-foreground">See integrations</Link>
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 text-sm">
         <form

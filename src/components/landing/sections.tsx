@@ -44,6 +44,20 @@ export function Hero() {
           </p>
           <ExploreForm className="mt-9 max-w-lg" id="hero-url" />
           <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>
+          <a
+            href="https://www.producthunt.com/products/phanera?embed=true&utm_source=badge-top-post-topic-badge&utm_medium=badge&utm_campaign=badge-phanera"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-block"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="Phanera - Open-source AI personas that usability test your website | Product Hunt"
+              width={250}
+              height={54}
+              src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=1338878&theme=light&period=weekly&topic_id=93&t=1796735795288"
+            />
+          </a>
         </div>
       </div>
       <div className="relative -mt-8 h-[52vh] min-h-[340px] w-full lg:absolute lg:mt-0 lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[64%]">

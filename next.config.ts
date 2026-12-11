@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // `next dev`/`next build` remind us when the installed Next.js has a
+    // published security advisory; `next upgrade --agent` uses this policy.
+    agentUpgrade: "security",
+  },
   // Blog posts are Markdown read from disk; ship them with the blog routes.
   outputFileTracingIncludes: {
     "/blog": ["./content/blog/**/*"],

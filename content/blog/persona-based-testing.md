@@ -133,7 +133,7 @@ Most teams get the best results by combining them: AI personas or role-play to c
 
 [Phanera](/) automates persona-based testing for websites. You paste a URL and a task, Phanera reads your pages and suggests AI personas with different goals, behaviours and patience, or you can edit them or describe your own. Each AI persona then attempts the same task in a real browser while every step is recorded, and every test includes an AI assistant persona that reads your pages the way ChatGPT and similar tools do. An independent AI reviewer judges each session, and you get a report with task outcomes by persona, step-by-step replays with each persona's reasoning, and prioritised findings.
 
-It is a fast way to run steps 3 to 6 above on every change, and to arrive at research with real users knowing which questions are worth their time. Your first five tests are free, with up to three AI personas each. To learn how AI personas are built, see [what is an AI persona](/blog/what-is-an-ai-persona).
+It is a fast way to run steps 3 to 6 above on every change, and to arrive at research with real users knowing which questions are worth their time. For setting up AI personas and checking their results, see our guide to [AI user persona testing](/blog/ai-user-persona-testing). Your first five tests are free, with up to three AI personas each. To learn how AI personas are built, see [what is an AI persona](/blog/what-is-an-ai-persona).
 
 ## FAQ
 

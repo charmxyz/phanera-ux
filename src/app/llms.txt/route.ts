@@ -19,6 +19,8 @@ export function GET() {
 - [Home](${SITE_URL}/): what Phanera does, how a test works, example findings and FAQ
 - [Pricing](${SITE_URL}/pricing): plans and limits
 - [Self-host Phanera](${SITE_URL}/self-host): run the open-source app on your own infrastructure
+- [API reference](${SITE_URL}/docs/api): REST API to add websites, run usability tests with AI personas, read findings and re-test fixes
+- [Phanera for Jira](${SITE_URL}/jira): run tests from Jira and file findings as work items
 
 ## Guides
 

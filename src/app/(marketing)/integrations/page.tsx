@@ -12,6 +12,13 @@ const INTEGRATIONS = [
     href: "/jira",
     name: "Jira",
     description: "Run usability tests from Jira, file the findings as work items, and re-test them when they're done.",
+    cta: "Set up →",
+  },
+  {
+    href: "/docs/api",
+    name: "REST API",
+    description: "Run tests and read findings from your own scripts, CI or tools.",
+    cta: "Read the docs →",
   },
 ];
 
@@ -36,7 +43,7 @@ export default function Page() {
             >
               <h2 className="text-lg leading-snug font-medium tracking-tight">{i.name}</h2>
               <p className="mt-2 text-sm text-pretty text-muted-foreground">{i.description}</p>
-              <span className="mt-auto pt-4 text-sm font-medium">Set up →</span>
+              <span className="mt-auto pt-4 text-sm font-medium">{i.cta}</span>
             </Link>
           </li>
         ))}

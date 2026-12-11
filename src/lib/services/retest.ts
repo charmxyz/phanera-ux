@@ -28,6 +28,10 @@ const Evaluation = z
 
 const RUNNING = ["queued", "running", "evaluating"];
 
+const CachedVerdicts = z
+  .record(z.string(), RetestVerdictSchema.pick({ verdict: true, explanation: true }))
+  .catch({});
+
 /** Starts a re-test of a finding. Returns the new test and the personas running it. */
 export async function retestFindingFor(userId: string, findingId: string): Promise<Result<{ testId: string; personas: string[] }>> {
   const db = createAdminClient();
@@ -76,16 +80,22 @@ export async function retestVerdictFor(userId: string, findingId: string, retest
   const db = createAdminClient();
   const [{ data: finding }, { data: retest }] = await Promise.all([
     db.from("findings").select("id, test_id, title, description, page_url, evidence").eq("id", findingId).eq("user_id", userId).maybeSingle(),
-    db.from("tests").select("id, website_id, goal, status, error").eq("id", retestId).eq("user_id", userId).maybeSingle(),
+    db.from("tests").select("id, website_id, goal, status, error, configuration").eq("id", retestId).eq("user_id", userId).maybeSingle(),
   ]);
   if (!finding) return { ok: false, error: "Finding not found." };
   if (!retest) return { ok: false, error: "Re-test not found." };
 
-  const { data: original } = await db.from("tests").select("website_id").eq("id", finding.test_id).maybeSingle();
+  const { data: original } = await db.from("tests").select("website_id").eq("id", finding.test_id).eq("user_id", userId).maybeSingle();
   if (original?.website_id !== retest.website_id) return { ok: false, error: "That test is not a re-test of this finding." };
 
   if (RUNNING.includes(retest.status)) return { ok: true, status: { state: "running", testStatus: retest.status } };
   if (retest.status === "failed") return { ok: true, status: { state: "failed", message: retest.error ?? "The re-test failed." } };
+
+  // A verdict is worked out once and kept on the re-test, so callers can poll as often as they
+  // like without each request costing a Claude call.
+  const config = (retest.configuration ?? {}) as Record<string, unknown>;
+  const cached = CachedVerdicts.parse(config.retestVerdicts)[findingId];
+  if (cached) return { ok: true, status: { state: "done", ...cached } };
 
   const [{ data: sessions }, { data: personas }, { data: findings }] = await Promise.all([
     db.from("sessions").select("persona_id, outcome, evaluation, error").eq("test_id", retestId),
@@ -131,5 +141,10 @@ export async function retestVerdictFor(userId: string, findingId: string, retest
     ].join("\n\n"),
   });
 
-  return { ok: true, status: { state: "done", verdict: verdict.verdict, explanation: verdict.explanation } };
+  const result = { verdict: verdict.verdict, explanation: verdict.explanation };
+  await db
+    .from("tests")
+    .update({ configuration: { ...config, retestVerdicts: { ...CachedVerdicts.parse(config.retestVerdicts), [findingId]: result } } })
+    .eq("id", retestId);
+  return { ok: true, status: { state: "done", ...result } };
 }

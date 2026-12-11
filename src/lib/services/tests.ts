@@ -69,6 +69,33 @@ export async function createTestFor(userId: string, input: z.input<typeof Create
       return { ok: false, error: "The website isn't publicly reachable right now." };
     }
 
+    // Spend the monthly allowance first, then bought top-ups (which never expire). Spend, then
+    // check: tests started at the same moment (parallel API calls) all pass the check above, so
+    // whichever overdraws the balance gives its credits back here instead of running for free.
+    // This happens before the test row exists, so the worker can never pick up an unpaid test.
+    const fromPlan = Math.min(credits, usage.planRemaining);
+    const fromTopup = credits - fromPlan;
+    const planUsageId = fromPlan > 0
+      ? (await db.from("usage").insert({ user_id: userId, usage_type: "test_run", quantity: fromPlan }).select("id").single()).data?.id ?? null
+      : null;
+    const topupUsageId = fromTopup > 0
+      ? (await db.from("topup_credits").insert({ user_id: userId, quantity: -fromTopup }).select("id").single()).data?.id ?? null
+      : null;
+    const releaseCredits = () =>
+      Promise.all([
+        planUsageId ? db.from("usage").delete().eq("id", planUsageId) : null,
+        topupUsageId ? db.from("topup_credits").delete().eq("id", topupUsageId) : null,
+      ]);
+    if ((fromPlan > 0 && !planUsageId) || (fromTopup > 0 && !topupUsageId)) {
+      await releaseCredits();
+      return { ok: false, error: "Could not reserve credits for the test. Try again." };
+    }
+    const after = await getUsageSummary(userId);
+    if ((fromPlan > 0 && after.planOverdrawn) || (fromTopup > 0 && after.topupOverdrawn)) {
+      await releaseCredits();
+      return { ok: false, error: "Another test started at the same time used these credits. Check your balance and try again." };
+    }
+
     const { data: test, error } = await db
       .from("tests")
       .insert({
@@ -87,7 +114,16 @@ export async function createTestFor(userId: string, input: z.input<typeof Create
       })
       .select("id")
       .single();
-    if (error || !test) return { ok: false, error: "Could not create the test." };
+    if (error || !test) {
+      await releaseCredits();
+      return { ok: false, error: "Could not create the test." };
+    }
+
+    // The test exists now: attach the credits reserved above to it, so a refund finds them.
+    await Promise.all([
+      planUsageId ? db.from("usage").update({ test_id: test.id }).eq("id", planUsageId) : null,
+      topupUsageId ? db.from("topup_credits").update({ test_id: test.id }).eq("id", topupUsageId) : null,
+    ]);
 
     const { data: personaRows } = await db
       .from("personas")
@@ -103,11 +139,6 @@ export async function createTestFor(userId: string, input: z.input<typeof Create
       )
       .select("id");
     await db.from("sessions").insert((personaRows ?? []).map((p) => ({ test_id: test.id, persona_id: p.id, user_id: userId })));
-    // Spend the monthly allowance first, then bought top-ups (which never expire).
-    const fromPlan = Math.min(credits, usage.planRemaining);
-    const fromTopup = credits - fromPlan;
-    if (fromPlan > 0) await db.from("usage").insert({ user_id: userId, test_id: test.id, usage_type: "test_run", quantity: fromPlan });
-    if (fromTopup > 0) await db.from("topup_credits").insert({ user_id: userId, test_id: test.id, quantity: -fromTopup });
 
     try {
       await enqueueTestRun(test.id);

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertPublicUrl, UnsafeUrlError } from "@/lib/validation/network";
 import { normalizeUrl } from "@/lib/validation/url";
-import { countScansToday, getUsageSummary } from "@/lib/usage/usage";
+import { getUsageSummary, reserveScan } from "@/lib/usage/usage";
 import { enqueueDiscovery } from "@/lib/jobs/dispatch";
 import { generateStructured } from "@/lib/claude/client";
 import { extraPersonaPrompt, personaPrompt } from "@/lib/claude/prompts";
@@ -26,15 +26,16 @@ export async function startDiscoveryFor(userId: string, rawUrl: string): Promise
     if (!n.ok) return { ok: false, error: n.error };
     const url = await assertPublicUrl(n.url);
 
-    const usage = await getUsageSummary(userId);
-    if ((await countScansToday(userId)) >= usage.limits.scansPerDay) {
-      return { ok: false, error: `You've reached the ${usage.limits.scansPerDay} website analyses per day limit on the ${usage.limits.label} plan.` };
-    }
-
     const db = createAdminClient();
     const { data: existing } = await db.from("websites").select("id, discovery_status").eq("user_id", userId).eq("domain", n.domain).maybeSingle();
     if (existing && (DISCOVERY_IN_PROGRESS as readonly string[]).includes(existing.discovery_status)) {
       return { ok: true, websiteId: existing.id };
+    }
+
+    const usage = await getUsageSummary(userId);
+    const scanId = await reserveScan(userId, usage.limits.scansPerDay);
+    if (!scanId) {
+      return { ok: false, error: `You've reached the ${usage.limits.scansPerDay} website analyses per day limit on the ${usage.limits.label} plan.` };
     }
 
     let websiteId: string;
@@ -43,10 +44,13 @@ export async function startDiscoveryFor(userId: string, rawUrl: string): Promise
       websiteId = existing.id;
     } else {
       const { data, error } = await db.from("websites").insert({ user_id: userId, url, domain: n.domain }).select("id").single();
-      if (error || !data) return { ok: false, error: "Could not save the website." };
+      if (error || !data) {
+        await db.from("usage").delete().eq("id", scanId);
+        return { ok: false, error: "Could not save the website." };
+      }
       websiteId = data.id;
     }
-    await db.from("usage").insert({ user_id: userId, website_id: websiteId, usage_type: "discovery_scan" });
+    await db.from("usage").update({ website_id: websiteId }).eq("id", scanId);
     await enqueueDiscovery(websiteId);
     return { ok: true, websiteId };
   } catch (e) {

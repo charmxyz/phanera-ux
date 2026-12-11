@@ -25,7 +25,8 @@ export async function getUsageSummary(userId: string) {
   // Bought top-ups never expire: the balance is everything bought minus everything spent.
   // (Read errors count as no top-ups, so a missing table can't break the dashboard.)
   const rows = topups.error ? [] : (topups.data ?? []);
-  const topupBalance = Math.max(0, rows.reduce((a, r) => a + r.quantity, 0));
+  const topupSum = rows.reduce((a, r) => a + r.quantity, 0);
+  const topupBalance = Math.max(0, topupSum);
   const topupUsed = rows
     .filter((r) => r.quantity < 0 && (!monthly || new Date(r.created_at) >= monthStart))
     .reduce((a, r) => a - r.quantity, 0);
@@ -42,6 +43,10 @@ export async function getUsageSummary(userId: string) {
     planRemaining,
     /** Bought top-up credits left. */
     topupBalance,
+    /** More plan credits spent than allowed: only possible when tests start at the same moment. */
+    planOverdrawn: planUsed > planAllowance,
+    /** More top-up credits spent than bought: likewise. */
+    topupOverdrawn: topupSum < 0,
     period: limits.lifetimeTestRuns != null ? ("lifetime" as const) : ("month" as const),
   };
 }
@@ -56,6 +61,23 @@ export async function countScansToday(userId: string) {
     .eq("usage_type", "discovery_scan")
     .gte("created_at", since);
   return count ?? 0;
+}
+
+/**
+ * Reserves one of today's website analyses, or returns null when the daily limit is reached.
+ * The row is written first and the count checked after, so parallel requests (easy to send
+ * through the API) can't all slip under the limit; the loser's row is removed again.
+ */
+export async function reserveScan(userId: string, scansPerDay: number): Promise<string | null> {
+  if ((await countScansToday(userId)) >= scansPerDay) return null;
+  const db = createAdminClient();
+  const { data } = await db.from("usage").insert({ user_id: userId, usage_type: "discovery_scan" }).select("id").single();
+  if (!data) return null;
+  if ((await countScansToday(userId)) > scansPerDay) {
+    await db.from("usage").delete().eq("id", data.id);
+    return null;
+  }
+  return data.id;
 }
 
 /** Refund a reserved test run when it failed for reasons outside the user's control. */

@@ -35,7 +35,7 @@ export const GET = withApiKey(async (_request, { userId }, ctx: RouteContext<"/a
     db.from("sessions").select("id, persona_id, outcome, evaluation").eq("test_id", f.test_id),
   ]);
   if (!test) return apiError(404, "not_found", "Finding not found.");
-  const { data: website } = await db.from("websites").select("domain").eq("id", test.website_id).maybeSingle();
+  const { data: website } = await db.from("websites").select("domain").eq("id", test.website_id).eq("user_id", userId).maybeSingle();
 
   // The personas behind this finding: everyone named in its evidence or as impacted.
   const evidence = Evidence.parse(f.evidence);

@@ -1,5 +1,5 @@
 import "server-only";
-import { authenticateApiKey } from "@/lib/api/keys";
+import { authenticateApiKey, hitRateLimit, type RateLimitState } from "@/lib/api/keys";
 
 /** JSON error in the one shape every /api/v1 route uses: `{ error: { code, message } }`. */
 export function apiError(status: number, code: string, message: string) {
@@ -28,11 +28,32 @@ export function withApiKey<Ctx>(handler: (request: Request, auth: { userId: stri
   return async (request: Request, ctx: Ctx) => {
     const auth = await authenticateApiKey(request);
     if (!auth) return apiError(401, "unauthorized", "Missing or invalid API key. Create one in Phanera under Settings → API keys.");
+
+    const rate = await hitRateLimit(auth.keyId);
+    if (rate?.limited) {
+      const res = apiError(
+        429,
+        "rate_limited",
+        `This key allows ${rate.limit} requests a minute. Wait a moment, or raise the limit in Phanera under Settings → API keys.`,
+      );
+      res.headers.set("Retry-After", String(Math.max(1, Math.ceil((rate.resetAt.getTime() - Date.now()) / 1000))));
+      return withRateHeaders(res, rate);
+    }
+
     try {
-      return await handler(request, auth, ctx);
+      return withRateHeaders(await handler(request, auth, ctx), rate);
     } catch (e) {
       console.error("[api/v1] handler failed", request.method, new URL(request.url).pathname, e);
-      return apiError(500, "internal", "Something went wrong on our side. Try again.");
+      return withRateHeaders(apiError(500, "internal", "Something went wrong on our side. Try again."), rate);
     }
   };
+}
+
+/** Tells callers their limit, what's left this minute and when it resets (Unix seconds). */
+function withRateHeaders(res: Response, rate: RateLimitState) {
+  if (!rate) return res;
+  res.headers.set("X-RateLimit-Limit", String(rate.limit));
+  res.headers.set("X-RateLimit-Remaining", String(rate.remaining));
+  res.headers.set("X-RateLimit-Reset", String(Math.floor(rate.resetAt.getTime() / 1000)));
+  return res;
 }

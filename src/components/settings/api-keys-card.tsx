@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { createApiKeyAction, revokeApiKeyAction } from "@/app/actions/api-keys";
+import { createApiKeyAction, revokeApiKeyAction, setApiKeyRateLimitAction } from "@/app/actions/api-keys";
+import { RATE_LIMIT_CHOICES } from "@/lib/api/limits";
 import { formatDate } from "@/lib/dashboard/format";
 import type { ApiKeySummary } from "@/lib/api/keys";
 
@@ -42,6 +43,17 @@ export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
     });
   };
 
+  const setLimit = (id: string, perMinute: number) => {
+    const before = keys.find((k) => k.id === id)?.rateLimit;
+    setKeys((k) => k.map((x) => (x.id === id ? { ...x, rateLimit: perMinute } : x)));
+    start(async () => {
+      const res = await setApiKeyRateLimitAction(id, perMinute);
+      if (res.ok) return void toast.success(`Limit set to ${perMinute} requests a minute.`);
+      setKeys((k) => k.map((x) => (x.id === id && before != null ? { ...x, rateLimit: before } : x)));
+      toast.error(res.error);
+    });
+  };
+
   const copy = async () => {
     if (!newKey) return;
     await navigator.clipboard.writeText(newKey);
@@ -53,7 +65,8 @@ export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
       <CardHeader>
         <CardTitle className="text-sm">API keys</CardTitle>
         <CardDescription>
-          Connect other tools to Phanera. A key acts as your account, so keep it private.{" "}
+          Connect other tools to Phanera. A key acts as your account, so keep it private. Each key starts at 30 requests a
+          minute; raise it for busy integrations.{" "}
           <Link href="/integrations" className="underline underline-offset-4 hover:text-foreground">See integrations</Link>
         </CardDescription>
       </CardHeader>
@@ -82,9 +95,24 @@ export function ApiKeysCard({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
                     {k.prefix}… · created {formatDate(k.createdAt)} · {k.lastUsedAt ? `last used ${formatDate(k.lastUsedAt)}` : "never used"}
                   </span>
                 </div>
-                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => revoke(k.id)}>
-                  {revoking === k.id && <Loader2Icon className="animate-spin" />} Revoke
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <select
+                    aria-label={`Requests a minute for ${k.name}`}
+                    title="Requests a minute this key may make"
+                    className="h-8 rounded-lg border border-input bg-transparent px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                    value={k.rateLimit}
+                    disabled={pending}
+                    onChange={(e) => setLimit(k.id, Number(e.target.value))}
+                  >
+                    {(RATE_LIMIT_CHOICES as readonly number[]).includes(k.rateLimit) ? null : <option value={k.rateLimit}>{k.rateLimit} / min</option>}
+                    {RATE_LIMIT_CHOICES.map((n) => (
+                      <option key={n} value={n}>{n} / min</option>
+                    ))}
+                  </select>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => revoke(k.id)}>
+                    {revoking === k.id && <Loader2Icon className="animate-spin" />} Revoke
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

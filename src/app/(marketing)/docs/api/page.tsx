@@ -106,6 +106,22 @@ export default function Page() {
           left.
         </p>
 
+        <h2 id="rate-limits">Rate limits</h2>
+        <p>
+          Each key can make 30 requests a minute. To allow more, choose 60, 120 or 300 next to the key in{" "}
+          <strong>Settings → API keys</strong>. Keeping the limit low means a leaked or runaway key can&apos;t do much.
+        </p>
+        <p>Every response says where you stand:</p>
+        <ul>
+          <li><code>X-RateLimit-Limit</code>: requests allowed a minute</li>
+          <li><code>X-RateLimit-Remaining</code>: requests left this minute</li>
+          <li><code>X-RateLimit-Reset</code>: when the minute resets, in Unix seconds</li>
+        </ul>
+        <p>
+          Over the limit, you get <code>429</code> with a <code>Retry-After</code> header in seconds. Wait that long and
+          carry on. Checking a test every 10 to 30 seconds stays well within the default.
+        </p>
+
         <h2 id="errors">Errors</h2>
         <p>Errors use standard HTTP status codes and one JSON shape:</p>
         <Code>{`{ "error": { "code": "rejected", "message": "You've used all 5 usability tests included in the Free plan." } }`}</Code>
@@ -143,6 +159,11 @@ export default function Page() {
                 <td>404</td>
                 <td><code>not_found</code></td>
                 <td>The item doesn&apos;t exist or belongs to another account.</td>
+              </tr>
+              <tr>
+                <td>429</td>
+                <td><code>rate_limited</code></td>
+                <td>The key is over its requests a minute. See <a href="#rate-limits">rate limits</a>.</td>
               </tr>
               <tr>
                 <td>500</td>

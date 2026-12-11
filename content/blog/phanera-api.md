@@ -56,7 +56,7 @@ Then check `GET /tests/{id}` until it finishes and read `GET /tests/{id}/finding
 
 The API uses the same credits as the dashboard: 1 per test with a task, 3 per exploration, and re-tests count as tests. There's no separate API plan, and it's available on Free and Startup. See [pricing](/pricing).
 
-An API key acts as your account, so keep it on a server or in a CI secret, never in front-end code. Use a separate key for each integration so you can revoke one without touching the others.
+An API key acts as your account, so keep it on a server or in a CI secret, never in front-end code. Use a separate key for each integration so you can revoke one without touching the others. Each key starts at 30 requests a minute, and you can raise it up to 300 in Settings.
 
 ## Tell us what you need
 

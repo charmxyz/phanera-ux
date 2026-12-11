@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DEFAULT_RATE_LIMIT } from "@/lib/api/limits";
+import type { ApiKeyRow } from "@/types/database";
 
 /**
  * API keys for /api/v1. A key looks like `phn_<32 random base64url chars>` (192 bits).
@@ -18,16 +20,35 @@ export function generateApiKey() {
   return { key, hash: hashApiKey(key), prefix: key.slice(0, KEY_PREFIX.length + 6) };
 }
 
-export type ApiKeySummary = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null };
+export type ApiKeySummary = {
+  id: string;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** Requests a minute this key may make. */
+  rateLimit: number;
+};
+
+// Rows are read with select("*") so listing keys keeps working on a database that doesn't
+// have the rate-limit column yet (the migration is run by hand); those keys show the default.
+const toSummary = (k: ApiKeyRow): ApiKeySummary => ({
+  id: k.id,
+  name: k.name,
+  prefix: k.key_prefix,
+  createdAt: k.created_at,
+  lastUsedAt: k.last_used_at,
+  rateLimit: k.rate_limit_per_minute ?? DEFAULT_RATE_LIMIT,
+});
 
 export async function listApiKeys(userId: string): Promise<ApiKeySummary[]> {
   const { data } = await createAdminClient()
     .from("api_keys")
-    .select("id, name, key_prefix, created_at, last_used_at")
+    .select("*")
     .eq("user_id", userId)
     .is("revoked_at", null)
     .order("created_at", { ascending: false });
-  return (data ?? []).map((k) => ({ id: k.id, name: k.name, prefix: k.key_prefix, createdAt: k.created_at, lastUsedAt: k.last_used_at }));
+  return (data ?? []).map(toSummary);
 }
 
 /** Creates a key and returns it in full. This is the only time the full key is available. */
@@ -40,10 +61,22 @@ export async function createApiKey(userId: string, name: string): Promise<{ ok: 
   const { data, error } = await db
     .from("api_keys")
     .insert({ user_id: userId, name, key_hash: hash, key_prefix: prefix })
-    .select("id, name, key_prefix, created_at, last_used_at")
+    .select("*")
     .single();
   if (error || !data) return { ok: false, error: "Could not create the key. Try again." };
-  return { ok: true, key, summary: { id: data.id, name: data.name, prefix: data.key_prefix, createdAt: data.created_at, lastUsedAt: data.last_used_at } };
+  return { ok: true, key, summary: toSummary(data) };
+}
+
+/** Sets how many requests a minute one of the user's keys may make. */
+export async function setApiKeyRateLimit(userId: string, keyId: string, perMinute: number) {
+  const { data, error } = await createAdminClient()
+    .from("api_keys")
+    .update({ rate_limit_per_minute: perMinute })
+    .eq("id", keyId)
+    .eq("user_id", userId)
+    .is("revoked_at", null)
+    .select("id");
+  return !error && (data?.length ?? 0) > 0;
 }
 
 export async function revokeApiKey(userId: string, keyId: string) {
@@ -73,4 +106,31 @@ export async function authenticateApiKey(request: Request): Promise<{ userId: st
     await db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
   }
   return { userId: data.user_id, keyId: data.id };
+}
+
+export type RateLimitState = { limited: boolean; limit: number; remaining: number; resetAt: Date } | null;
+
+let warnedMissing = false;
+
+/**
+ * Counts a request against the key's per-minute limit. Returns null when the limit can't be
+ * checked (the migration hasn't been run, or the database errored): the request is then let
+ * through, so a rate-limit problem never takes the whole API down.
+ */
+export async function hitRateLimit(keyId: string): Promise<RateLimitState> {
+  const { data, error } = await createAdminClient().rpc("api_rate_limit_hit", { p_key_id: keyId });
+  const row = data?.[0];
+  if (error || !row) {
+    if (!warnedMissing) {
+      warnedMissing = true;
+      console.warn("[api/v1] rate limit not checked:", error?.message ?? "no row for key");
+    }
+    return null;
+  }
+  return {
+    limited: row.used > row.max_per_minute,
+    limit: row.max_per_minute,
+    remaining: Math.max(0, row.max_per_minute - row.used),
+    resetAt: new Date(row.resets_at),
+  };
 }

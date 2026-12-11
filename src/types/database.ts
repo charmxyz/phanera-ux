@@ -186,6 +186,7 @@ export type ApiKeyRow = {
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  rate_limit_per_minute: number;
 };
 
 export type Database = {
@@ -208,7 +209,12 @@ export type Database = {
       api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      api_rate_limit_hit: {
+        Args: { p_key_id: string };
+        Returns: { used: number; max_per_minute: number; resets_at: string }[];
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

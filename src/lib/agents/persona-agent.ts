@@ -1,12 +1,13 @@
 import "server-only";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
+import { isIP } from "node:net";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateStructured } from "@/lib/claude/client";
 import { browserAgentPrompt } from "@/lib/claude/prompts";
 import { AgentStepSchema, type Persona } from "@/lib/claude/schemas";
 import { isSameSite } from "@/lib/validation/url";
-import { assertPublicUrl } from "@/lib/validation/network";
+import { assertPublicUrl, isInternalHostname, isPrivateAddress } from "@/lib/validation/network";
 import { env } from "@/lib/env";
 import type { TestMode } from "@/lib/tests/mode";
 
@@ -271,7 +272,11 @@ export async function guardContext(context: BrowserContext, domain: string) {
           if (req.method() !== "GET") return await route.abort("blockedbyclient");
         }
       }
-      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(u.hostname)) return await route.abort("blockedbyclient");
+      // Requests the page makes itself (images, fetch, iframes) may go to other sites, but never
+      // to private or internal addresses. Names that resolve inside are refused by the egress
+      // proxy the local browser runs behind; loopback names skip that proxy, so check here too.
+      const host = u.hostname.replace(/^\[|\]$/g, "");
+      if (isInternalHostname(host) || (isIP(host) && isPrivateAddress(host))) return await route.abort("blockedbyclient");
       return await route.continue();
     } catch {
       // Page closed mid-request, or the route was already handled: nothing to do.

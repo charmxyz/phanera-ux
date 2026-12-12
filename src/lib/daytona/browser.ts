@@ -2,6 +2,7 @@ import "server-only";
 import { chromium, type Browser } from "playwright-core";
 import { Daytona } from "@daytonaio/sdk";
 import { env } from "@/lib/env";
+import { egressProxyServer } from "@/lib/validation/egress-proxy";
 
 // Must match the installed playwright-core version: client and server versions are paired.
 const PLAYWRIGHT_VERSION = process.env.PLAYWRIGHT_VERSION ?? "1.64.1";
@@ -34,8 +35,16 @@ export async function acquireBrowser(): Promise<BrowserHandle> {
   if (forced === "local" || env.allowLocalBrowser()) {
     const browser = await chromium.launch({
       headless: true,
-      // Containers have a tiny /dev/shm; without this Chromium tabs crash under load.
-      args: ["--disable-dev-shm-usage"],
+      // Every request goes through a local proxy that refuses private and internal addresses,
+      // so a page under test can't reach the worker's own network (see egress-proxy.ts).
+      proxy: { server: await egressProxyServer() },
+      args: [
+        // Containers have a tiny /dev/shm; without this Chromium tabs crash under load.
+        "--disable-dev-shm-usage",
+        // WebRTC sends UDP straight past the proxy; allow only proxied traffic.
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+      ],
     });
     return { browser, kind: "local", release: () => browser.close() };
   }

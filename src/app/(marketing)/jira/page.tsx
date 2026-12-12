@@ -31,7 +31,11 @@ export default function Page() {
         <h2>1. Connect your Phanera account</h2>
         <p>A Jira admin does this once for the whole site.</p>
         <ol>
-          <li>In Phanera, open <strong>Settings → API keys</strong> and create a key.</li>
+          <li>
+            Ask for API access: <a href="mailto:saffan@phanera.com?subject=Phanera%20API%20access">email saffan@phanera.com</a>, or use{" "}
+            <strong>Request API access</strong> in Phanera&apos;s <strong>Settings</strong>.
+          </li>
+          <li>Once it&apos;s on, open <strong>Settings → API keys</strong> in Phanera and create a key.</li>
           <li>In Jira, open <strong>Apps → Phanera</strong> and paste the key. (Or use <strong>Settings → Apps → Phanera</strong>.)</li>
         </ol>
         <p>Everyone on the Jira site can then run tests with that account&apos;s credits.</p>

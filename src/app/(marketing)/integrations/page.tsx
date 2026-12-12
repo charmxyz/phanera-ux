@@ -31,7 +31,8 @@ export default function Page() {
           Use Phanera with your tools
         </h1>
         <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">
-          Connect with an API key from <strong className="font-medium text-foreground">Settings → API keys</strong>.
+          Connect with an API key from <strong className="font-medium text-foreground">Settings → API keys</strong>. API
+          access is on request: <a href="mailto:saffan@phanera.com?subject=Phanera%20API%20access" className="underline underline-offset-4 hover:text-foreground">email saffan@phanera.com</a>.
         </p>
       </div>
       <ul className="mx-auto mt-14 grid max-w-5xl gap-4 sm:grid-cols-2">

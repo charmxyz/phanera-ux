@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const UPDATED = "6 December 2026";
+const UPDATED = "12 December 2026";
 
 export default function Page() {
   return (
@@ -73,7 +73,7 @@ export default function Page() {
 
         <h2>7. API keys</h2>
         <ul>
-          <li>You can create API keys in Settings to use the Phanera API or connect Phanera for Jira.</li>
+          <li>API access is on request. Once it is on for your account, you can create API keys in Settings to use the Phanera API or connect Phanera for Jira. We may decline or withdraw API access.</li>
           <li>Keep your keys secret. Anything done with one of your keys counts as done by your account, including tests that use your credits.</li>
           <li>Revoke a key straight away if you think someone else has it. We may revoke keys that are misused.</li>
           <li>Do not use the API to get around plan limits or to overload the Service.</li>

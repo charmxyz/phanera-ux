@@ -1,5 +1,5 @@
 import "server-only";
-import { authenticateApiKey, hitRateLimit, type RateLimitState } from "@/lib/api/keys";
+import { API_ACCESS_EMAIL, authenticateApiKey, hitRateLimit, type RateLimitState } from "@/lib/api/keys";
 
 /** JSON error in the one shape every /api/v1 route uses: `{ error: { code, message } }`. */
 export function apiError(status: number, code: string, message: string) {
@@ -27,7 +27,7 @@ export async function readJsonBody(request: Request): Promise<Record<string, unk
 export function withApiKey<Ctx>(handler: (request: Request, auth: { userId: string }, ctx: Ctx) => Promise<Response>) {
   return async (request: Request, ctx: Ctx) => {
     const auth = await authenticateApiKey(request);
-    if (!auth) return apiError(401, "unauthorized", "Missing or invalid API key. Create one in Phanera under Settings → API keys.");
+    if (!auth) return apiError(401, "unauthorized", `Missing or invalid API key. API access is on request: email ${API_ACCESS_EMAIL}, then create a key in Phanera under Settings → API keys.`);
 
     const rate = await hitRateLimit(auth.keyId);
     if (rate?.limited) {

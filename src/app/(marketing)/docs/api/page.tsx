@@ -78,8 +78,10 @@ export default function Page() {
 
         <h2 id="authentication">Authentication</h2>
         <p>
-          Create a key in Phanera under <strong>Settings → API keys</strong>. It starts with <code>phn_</code> and is
-          shown once. Send it as a bearer token:
+          API access is on request: <a href="mailto:saffan@phanera.com?subject=Phanera%20API%20access">email saffan@phanera.com</a> with what you&apos;ll use it
+          for, or use <strong>Request API access</strong> in <strong>Settings</strong>. Once it&apos;s on, create a key
+          under <strong>Settings → API keys</strong>. It starts with <code>phn_</code> and is shown once. Send it as a
+          bearer token:
         </p>
         <Code>{`curl ${BASE}/me \\
   -H "Authorization: Bearer $PHANERA_API_KEY"`}</Code>

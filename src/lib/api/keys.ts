@@ -13,6 +13,15 @@ import type { ApiKeyRow } from "@/types/database";
 const KEY_PREFIX = "phn_";
 const MAX_ACTIVE_KEYS = 10;
 
+/** Where people ask for API access. */
+export const API_ACCESS_EMAIL = "saffan@phanera.com";
+
+/** True when the account may create API keys (API access is on request). */
+export async function hasApiAccess(userId: string): Promise<boolean> {
+  const { data } = await createAdminClient().from("profiles").select("api_access").eq("id", userId).maybeSingle();
+  return data?.api_access === true;
+}
+
 export const hashApiKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
 export function generateApiKey() {
@@ -53,6 +62,9 @@ export async function listApiKeys(userId: string): Promise<ApiKeySummary[]> {
 
 /** Creates a key and returns it in full. This is the only time the full key is available. */
 export async function createApiKey(userId: string, name: string): Promise<{ ok: true; key: string; summary: ApiKeySummary } | { ok: false; error: string }> {
+  if (!(await hasApiAccess(userId))) {
+    return { ok: false, error: `API access is on request. Email ${API_ACCESS_EMAIL} to ask for it.` };
+  }
   const db = createAdminClient();
   const { count } = await db.from("api_keys").select("id", { count: "exact", head: true }).eq("user_id", userId).is("revoked_at", null);
   if ((count ?? 0) >= MAX_ACTIVE_KEYS) return { ok: false, error: `You can have up to ${MAX_ACTIVE_KEYS} keys. Revoke one you no longer use first.` };

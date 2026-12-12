@@ -32,7 +32,7 @@ The [API reference](/docs/api) covers every endpoint with request and response e
 
 ## How it looks
 
-Create a key in Phanera under **Settings → API keys**, then:
+API access is on request: email [saffan@phanera.com](mailto:saffan@phanera.com?subject=Phanera%20API%20access) with what you'll use it for. Once it's on, create a key in Phanera under **Settings → API keys**, then:
 
 ```bash
 curl -X POST https://www.phanera.com/api/v1/websites \

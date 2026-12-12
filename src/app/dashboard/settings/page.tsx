@@ -8,6 +8,7 @@ import { BillingCard } from "@/components/billing/billing-card";
 import { isPaypalConfigured, isStripeConfigured, topupPacksAvailable } from "@/lib/env";
 import { listApiKeys } from "@/lib/api/keys";
 import { ApiKeysCard } from "@/components/settings/api-keys-card";
+import { ApiAccessRequestCard } from "@/components/settings/api-access-request-card";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -55,7 +56,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
           <Row label="Time per persona">{l.maxDurationMsPerPersona / 60_000} minutes</Row>
         </CardContent>
       </Card>
-      <ApiKeysCard initialKeys={apiKeys} />
+      {profile?.api_access || apiKeys.length > 0 ? (
+        <ApiKeysCard initialKeys={apiKeys} />
+      ) : (
+        <ApiAccessRequestCard accountEmail={user.email ?? ""} />
+      )}
       <Card>
         <CardHeader><CardTitle className="text-sm">Session</CardTitle><CardDescription>Signing out revokes this session and clears its cookies.</CardDescription></CardHeader>
         <CardContent>

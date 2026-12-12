@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "6 December 2026";
+const UPDATED = "12 December 2026";
 
 export default function Page() {
   return (
@@ -42,6 +42,7 @@ export default function Page() {
             those sites.
           </li>
           <li><strong>Usage and plan data:</strong> how many tests you have run, your plan, your subscription status, and when each API key was last used.</li>
+          <li><strong>API requests:</strong> for each request to the Phanera API, the time, the endpoint, the response status, the key used, and the IP address and browser or tool it came from. We use this for security, to stop abuse and to help with support.</li>
           <li>
             <strong>Technical data:</strong> standard server logs (IP address, browser type, timestamps, requests and
             errors), kept to operate and secure the service.
@@ -180,6 +181,7 @@ export default function Page() {
           <li>Account and test data: while your account is active.</li>
           <li>After you ask us to delete your account: we delete your personal data and test results within 30 days.</li>
           <li>Server logs: a short time, usually days, kept by our hosting providers.</li>
+          <li>API request records: 90 days.</li>
           <li>Analytics data: up to 14 months.</li>
           <li>Billing records: longer, when the law requires it.</li>
         </ul>

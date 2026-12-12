@@ -191,6 +191,20 @@ export type ApiKeyRow = {
   rate_limit_per_minute: number;
 };
 
+export type ApiRequestRow = {
+  id: number;
+  created_at: string;
+  key_id: string | null;
+  user_id: string | null;
+  key_prefix: string | null;
+  method: string;
+  path: string;
+  status: number;
+  duration_ms: number | null;
+  ip: string | null;
+  user_agent: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -209,6 +223,7 @@ export type Database = {
       topup_credits: Table<TopupCreditRow, "user_id" | "quantity">;
       pending_auth_intents: Table<PendingIntentRow, "normalized_url" | "state_token_hash" | "expires_at">;
       api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
+      api_requests: Table<ApiRequestRow, "method" | "path" | "status">;
     };
     Views: { [_ in never]: never };
     Functions: {

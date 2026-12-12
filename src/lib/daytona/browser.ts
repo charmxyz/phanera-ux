@@ -33,24 +33,62 @@ export async function acquireBrowser(): Promise<BrowserHandle> {
     return acquireDaytonaBrowser(apiKey);
   }
   if (forced === "local" || env.allowLocalBrowser()) {
-    const browser = await chromium.launch({
-      headless: true,
-      // Every request goes through a local proxy that refuses private and internal addresses,
-      // so a page under test can't reach the worker's own network (see egress-proxy.ts).
-      proxy: { server: await egressProxyServer() },
-      args: [
-        // Containers have a tiny /dev/shm; without this Chromium tabs crash under load.
-        "--disable-dev-shm-usage",
-        // WebRTC sends UDP straight past the proxy; allow only proxied traffic.
-        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-        "--webrtc-ip-handling-policy=disable_non_proxied_udp",
-      ],
-    });
+    const browser = await launchLocalChromium();
     return { browser, kind: "local", release: () => browser.close() };
   }
   throw new BrowserUnavailableError(
     "No browser is available. Run tests on the Railway worker (BROWSER_PROVIDER=local), set DAYTONA_API_KEY, or set ALLOW_LOCAL_BROWSER=true in development.",
   );
+}
+
+/**
+ * The only environment variables the test browser gets. By default Playwright hands Chromium
+ * the worker's whole environment, service-role key and API keys included, and a page that
+ * broke out of the renderer could read them from /proc/self/environ. Chromium needs none of them.
+ */
+const BROWSER_ENV_KEYS = ["PATH", "HOME", "LANG", "LC_ALL", "TZ", "TMPDIR", "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "FONTCONFIG_PATH", "FONTCONFIG_FILE"];
+function browserEnv(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of BROWSER_ENV_KEYS) if (process.env[k]) out[k] = process.env[k]!;
+  return out;
+}
+
+/**
+ * Whether Chromium's own sandbox works here. Playwright turns it off by default (`--no-sandbox`),
+ * which means a browser bug triggered by a hostile page under test runs with the worker's
+ * rights. Some containers don't allow the sandbox, so the first launch tries it and, if that
+ * fails, every launch in this process runs without it and says so in the logs.
+ */
+let sandboxWorks: boolean | null = null;
+
+async function launchLocalChromium(): Promise<Browser> {
+  const options = {
+    headless: true,
+    env: browserEnv(),
+    // Every request goes through a local proxy that refuses private and internal addresses,
+    // so a page under test can't reach the worker's own network (see egress-proxy.ts).
+    proxy: { server: await egressProxyServer() },
+    args: [
+      // Containers have a tiny /dev/shm; without this Chromium tabs crash under load.
+      "--disable-dev-shm-usage",
+      // WebRTC sends UDP straight past the proxy; allow only proxied traffic.
+      "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+      "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+    ],
+  };
+  if (sandboxWorks !== false) {
+    try {
+      const browser = await chromium.launch({ ...options, chromiumSandbox: true });
+      if (sandboxWorks === null) console.log("[browser] Chromium sandbox: on");
+      sandboxWorks = true;
+      return browser;
+    } catch (e) {
+      if (sandboxWorks === true) throw e; // it worked before, so this is some other failure
+      sandboxWorks = false;
+      console.warn("[browser] Chromium sandbox: OFF (this container doesn't allow it):", e instanceof Error ? e.message.split("\n")[0] : e);
+    }
+  }
+  return chromium.launch({ ...options, chromiumSandbox: false });
 }
 
 async function acquireDaytonaBrowser(apiKey: string): Promise<BrowserHandle> {

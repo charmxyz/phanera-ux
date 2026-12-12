@@ -58,12 +58,37 @@ export async function startDiscoveryFor(userId: string, rawUrl: string): Promise
   }
 }
 
+/**
+ * Persona generation costs a Claude call each time and isn't charged in credits. Nobody is
+ * blocked: past a generous hourly count we only log a warning, so heavy use (or a script
+ * draining API spend) shows up in the logs. The busiest real user peaked around 10 to 20
+ * an hour. Counted per server instance, so it's best effort.
+ */
+const GENERATIONS_WARN_PER_HOUR = 40;
+const generations = new Map<string, { since: number; count: number; warned: boolean }>();
+
+function noteGeneration(userId: string, kind: "regenerate" | "extra") {
+  const now = Date.now();
+  let g = generations.get(userId);
+  if (!g || now - g.since > 3600_000) {
+    g = { since: now, count: 0, warned: false };
+    generations.set(userId, g);
+  }
+  g.count++;
+  if (g.count > GENERATIONS_WARN_PER_HOUR && !g.warned) {
+    g.warned = true;
+    console.warn(`[personas] heavy use: user ${userId} made ${g.count} persona generations within an hour (last: ${kind})`);
+  }
+  if (generations.size > 5000) generations.clear();
+}
+
 export async function regeneratePersonasFor(userId: string, websiteId: string, goal: string): Promise<Result<{ personas: Persona[] }>> {
   try {
     const db = createAdminClient();
     const { data: website } = await db.from("websites").select("summary, user_id").eq("id", websiteId).single();
     if (!website || website.user_id !== userId) return { ok: false, error: "Website not found." };
     if (!website.summary) return { ok: false, error: "Analyse the website first." };
+    noteGeneration(userId, "regenerate");
     const out = await generateStructured({
       schema: PersonaSuggestionsSchema,
       system: personaPrompt.system,
@@ -87,6 +112,7 @@ export async function generateExtraPersonaFor(userId: string, websiteId: string,
     if (!website || website.user_id !== userId) return { ok: false, error: "Website not found." };
     if (!website.summary) return { ok: false, error: "Analyse the website first." };
     const others = z.array(PersonaSchema).max(50).catch([]).parse(existing);
+    noteGeneration(userId, "extra");
     const out = await generateStructured({
       schema: PersonaSuggestionsSchema,
       system: extraPersonaPrompt.system,

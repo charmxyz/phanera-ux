@@ -14,8 +14,9 @@ import { isInternalHostname, isPrivateAddress, safeLookup } from "./network";
  * the browser never resolves names itself: the proxy resolves once, refuses private answers and
  * connects to exactly that address. It also covers what routing can't see, like WebSockets.
  *
- * The browser bypasses proxies for loopback names (localhost, 127.0.0.1, [::1]); the route
- * handler in persona-agent blocks those.
+ * Loopback (localhost, 127.0.0.1, [::1]) goes through the proxy too: Playwright adds
+ * `<-loopback>` to Chrome's bypass list unless PLAYWRIGHT_DISABLE_FORCED_CHROMIUM_PROXIED_LOOPBACK
+ * is set, so `refused` turns it away here. The route handler in persona-agent blocks it as well.
  */
 
 function refused(host: string): boolean {
@@ -38,6 +39,7 @@ function startProxy(): Promise<number> {
       res.writeHead(403).end();
       return;
     }
+    notePort(target.hostname, target.port || 80);
     const headers = { ...req.headers };
     delete headers["proxy-connection"];
     delete headers["proxy-authorization"];
@@ -63,6 +65,7 @@ function startProxy(): Promise<number> {
       client.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       return;
     }
+    notePort(m[1], m[2]);
     const upstream = net.connect({ host: m[1].replace(/^\[|\]$/g, ""), port: Number(m[2]), lookup: safeLookup });
     let open = false;
     upstream.on("connect", () => {
@@ -88,6 +91,22 @@ function startProxy(): Promise<number> {
       resolve((server.address() as AddressInfo).port);
     });
   });
+}
+
+/**
+ * Pages may load from any port on a public host. Nothing is blocked (no customer site has been
+ * seen needing one, but we don't record subresources), but a port other than 80/443 is logged
+ * once per host and port, so port scanning from the worker would show up in the logs.
+ */
+const seenPorts = new Set<string>();
+function notePort(host: string, port: string | number) {
+  const p = String(port);
+  if (p === "80" || p === "443") return;
+  const key = `${host}:${p}`;
+  if (seenPorts.has(key)) return;
+  if (seenPorts.size > 5000) seenPorts.clear();
+  seenPorts.add(key);
+  console.warn(`[egress] uncommon port: ${key}`);
 }
 
 let port: Promise<number> | null = null;

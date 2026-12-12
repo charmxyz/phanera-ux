@@ -28,6 +28,8 @@ export type ProfileRow = {
   subscription_status: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  /** API keys can be created only when true; the founder turns it on per account. */
+  api_access: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -213,6 +215,10 @@ export type Database = {
       api_rate_limit_hit: {
         Args: { p_key_id: string };
         Returns: { used: number; max_per_minute: number; resets_at: string }[];
+      };
+      is_email_blocked: {
+        Args: { p_email: string };
+        Returns: boolean;
       };
     };
     Enums: { [_ in never]: never };

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createPendingIntent, safeNextPath } from "@/lib/auth/intents";
+import { isBlockedEmail } from "@/lib/auth/blocked-email";
 import { normalizeUrl } from "@/lib/validation/url";
 import { isSupabaseConfigured } from "@/lib/env";
 
@@ -45,6 +46,9 @@ export async function sendMagicLink(input: z.input<typeof MagicLinkInput>): Prom
   if (!parsed.success) return { ok: false, error: "Enter a valid email address." };
   if (!isSupabaseConfigured()) return { ok: false, error: "Authentication isn't configured yet." };
   const { email, intent, next } = parsed.data;
+  if (await isBlockedEmail(email)) {
+    return { ok: false, error: "Please use a permanent email address. Temporary and throwaway inboxes aren't accepted." };
+  }
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";

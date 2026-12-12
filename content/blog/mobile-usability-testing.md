@@ -135,7 +135,7 @@ Keep each persona specific about the one condition you are testing, and keep the
 | Browser emulation | You or a tester use device mode in Chrome or Safari developer tools | Free and instant, good for layout and tap checks | It is not a real phone. Performance, keyboards and Safari quirks differ |
 | AI personas on a mobile viewport | An AI agent acts as each persona in a phone-sized, touch-enabled browser | Minutes per run, easy to repeat after each fix, compares mobile and desktop on the same task | Simulated. It cannot tell you how real people feel, and emulation is not a real device |
 
-A practical mix: use AI personas or emulation to catch the obvious problems on every change, then check on at least one real iPhone and one real Android phone before a launch, and put real participants in front of the journeys that matter most. For how to plan and structure the sessions themselves, see our guide to [website usability testing](/blog/website-usability-testing).
+A practical mix: use AI personas or emulation to catch the obvious problems on every change, then check on at least one real iPhone and one real Android phone before a launch, and put real participants in front of the journeys that matter most. For how to plan and structure the sessions themselves, see our guide to [website usability testing](/blog/website-usability-testing). For the setup (device mode, opening a local site on your phone, remote debugging and speed checks), see [how to test a website on mobile](/blog/how-to-test-a-website-on-mobile).
 
 ## Common mistakes in mobile usability testing
 

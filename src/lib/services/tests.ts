@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { assertPublicUrl, safeFetch } from "@/lib/validation/network";
 import { getUsageSummary, refundTestRun } from "@/lib/usage/usage";
 import { enqueueTestRun } from "@/lib/jobs/dispatch";
-import { PersonaSchema } from "@/lib/claude/schemas";
+import { PersonaInputSchema } from "@/lib/claude/schemas";
+import { planLimits } from "@/lib/usage/plans";
 import type { Json } from "@/types/database";
 import { forceStopTest, STOP_GRACE_MS } from "@/lib/agents/stop";
 import { EXPLORE_GOAL, EXPLORE_TITLE, personaBudget, TEST_CREDITS } from "@/lib/tests/mode";
@@ -14,17 +15,24 @@ import type { Result } from "@/lib/services/websites";
  * Test operations shared by the dashboard (server actions) and the public API (/api/v1).
  * Same contract as services/websites.ts: user id in, ownership checked here, Result out.
  */
+// Capped text, and at most the largest plan's persona count (the plan check below gives the
+// per-plan message).
+const Personas = z
+  .array(PersonaInputSchema)
+  .min(1, "Select at least one persona.")
+  .max(planLimits("startup").personasPerTest, `A test can have up to ${planLimits("startup").personasPerTest} personas.`);
+
 export const CreateTestInput = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("goal"),
     websiteId: z.string().uuid(),
     goal: z.string().trim().min(5, "Describe what you'd like to test.").max(500),
-    personas: z.array(PersonaSchema).min(1, "Select at least one persona."),
+    personas: Personas,
   }),
   z.object({
     mode: z.literal("explore"),
     websiteId: z.string().uuid(),
-    personas: z.array(PersonaSchema).min(1, "Select at least one persona."),
+    personas: Personas,
   }),
 ]);
 

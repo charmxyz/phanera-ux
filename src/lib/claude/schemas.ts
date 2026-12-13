@@ -44,6 +44,26 @@ export const PersonaSchema = z.object({
 });
 export type Persona = z.infer<typeof PersonaSchema>;
 
+/**
+ * A persona sent in by a user (dashboard or API) to start a test. Every text field goes into
+ * the system prompt of every agent step, so it is capped. The caps sit well above real use
+ * (Dec 2026, 787 personas: longest name 24, role 60, other fields at most 358 characters,
+ * including AI-generated ones, which can run past the editor's limits) and far below what
+ * would run up the Claude bill. PersonaSchema itself stays uncapped: it also describes
+ * Claude's structured output.
+ */
+const capped = (field: string, max: number) =>
+  z.string().max(max, `The persona's ${field} is too long (up to ${max} characters).`);
+
+export const PersonaInputSchema = PersonaSchema.extend({
+  name: capped("name", 60),
+  role: capped("role", 120),
+  context: capped("context", 1000),
+  goal: capped("motivation", 1000),
+  behaviour: capped("behaviour", 1000),
+  success_criteria: capped("success criteria", 1000),
+});
+
 export const PersonaSuggestionsSchema = z.object({ personas: z.array(PersonaSchema) });
 
 /** Personas use desktop unless the test goal asks about mobile. Users can still pick mobile by hand. */

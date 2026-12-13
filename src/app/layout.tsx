@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   applicationName: "Phanera",
   openGraph: { type: "website", siteName: "Phanera", locale: "en_GB" },
   twitter: { card: "summary" },
+  // ChatGPT business profile ownership check.
+  other: { "business-profile-verification": "AutYD7W9WGMuQK74Gze1OoWOjJGTNHSaDklV7Fq7IfU" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

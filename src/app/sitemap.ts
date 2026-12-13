@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts, SITE_URL } from "@/lib/blog";
+import { PAPERS } from "@/lib/research";
 import { SOLUTIONS } from "@/lib/solutions";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -12,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...SOLUTIONS.map((s) => ({ url: `${SITE_URL}/solutions/${s.slug}`, changeFrequency: "monthly" as const, priority: s.kind === "use-case" ? 0.8 : 0.7 })),
     { url: `${SITE_URL}/company`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${SITE_URL}/blog`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/research`, changeFrequency: "monthly", priority: 0.6 },
+    ...PAPERS.map((p) => ({ url: `${SITE_URL}/research/${p.slug}`, lastModified: p.date, changeFrequency: "yearly" as const, priority: 0.6 })),
     { url: `${SITE_URL}/self-host`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/integrations`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/jira`, changeFrequency: "monthly", priority: 0.6 },

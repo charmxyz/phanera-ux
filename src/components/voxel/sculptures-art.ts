@@ -465,7 +465,36 @@ function balloon(g: Grid) {
   for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) sweep(g, line([x * 0.2, -1.15, z * 0.2], [x * 0.3, -0.2, z * 0.3]), () => 0.02, { mark: () => m(0.2) });
 }
 
+/** A magnifying glass over three small cubes: looking for problems (research page). */
+function lens(g: Grid) {
+  const b = 0.5; // the glass turns a little toward the viewer
+  const e1: Vec3 = [Math.cos(b), 0, -Math.sin(b)];
+  const e2: Vec3 = [0, 1, 0];
+  const n: Vec3 = [Math.sin(b), 0, Math.cos(b)];
+  const c: Vec3 = [-0.15, 0.5, 0];
+  const R = 0.95;
+  const inPlane = (th: number, r: number, out = 0): Vec3 => add(c, add(add(scale(e1, r * Math.cos(th)), scale(e2, r * Math.sin(th))), scale(n, out)));
+  // An open rim with a glint on the glass, and a long handle with a collar and grip rings.
+  sweep(g, (t) => inPlane(t, R), () => 0.15, { t0: 0, t1: TAU, mark: (t) => m(0.55 + 0.1 * Math.sin(t)) });
+  sweep(g, (t) => inPlane(t, 0.66, 0.02), () => 0.055, { t0: 1.9, t1: 2.75, mark: () => m(1) });
+  const th = -0.8;
+  const start = inPlane(th, R + 0.1), end = inPlane(th, R + 1.55);
+  blob(g, inPlane(th, R + 0.2), [0.2, 0.2, 0.2], m(0.5));
+  sweep(g, line(start, end), (t) => lerp(0.13, 0.16, t), {
+    mark: (t) => m(0.2 + 0.25 * t),
+    profile: (_, t) => (t > 0.35 && t < 0.95 ? 1 + 0.12 * Math.max(0, Math.cos(t * 44)) : 1),
+  });
+  blob(g, end, [0.17, 0.17, 0.17], m(0.4));
+  // The cubes it is looking at.
+  const cubes: [Vec3, number][] = [
+    [[-0.75, -1.35, 0.3], 0.27],
+    [[-0.12, -1.42, 0.05], 0.2],
+    [[-0.5, -0.85, 0.18], 0.17],
+  ];
+  for (const [at, r] of cubes) blob(g, at, [r, r, r], m(0.05), { p: 10, rotY: 0.35 });
+}
+
 export const ART_BUILDERS = {
   cinquefoil, borromean, mobius, helix, slinky, tower, scallop, succulent, pinecone, mushroom, cactus, coral, fern,
-  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon,
+  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens,
 };

@@ -216,6 +216,9 @@ export function MainNav({ menus, posts, actions }: { menus: NavMenu[]; posts: Bl
               {label}
             </button>
           ))}
+          <Link href="/research" onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground/80 hover:text-foreground")}>
+            Research
+          </Link>
           <Link href="/company" onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground/80 hover:text-foreground")}>
             Company
           </Link>
@@ -298,6 +301,9 @@ function MobileNav({ menus, posts }: { menus: NavMenu[]; posts: BlogCard[] }) {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+          <SheetClose render={<Link href="/research" className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
+            Research <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground" />
+          </SheetClose>
           <SheetClose render={<Link href="/company" className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
             Company <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground" />
           </SheetClose>

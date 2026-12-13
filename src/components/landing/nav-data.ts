@@ -133,6 +133,7 @@ export const FOOTER_COLUMNS: { title: string; items: NavItem[] }[] = [
       { href: "/jira", label: "Jira" },
       { href: "/docs/api", label: "API" },
       { href: "/blog", label: "Blog" },
+      { href: "/research", label: "Research" },
       { href: GITHUB_URL, label: "GitHub", external: true },
     ],
   },

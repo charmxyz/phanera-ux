@@ -17,6 +17,8 @@ import type { NavColumn, NavIcon, NavItem, NavMenu } from "./nav-data";
 import { cn } from "@/lib/utils";
 
 export type BlogCard = { href: string; title: string; image: string };
+/** A menu shown as picture cards, like Blog and Research. */
+export type CardSection = { label: string; blurb: string; href: string; more: string; cards: BlogCard[] };
 
 const ICONS: Record<NavIcon, LucideIcon | typeof GithubMark> = {
   personas: UsersIcon,
@@ -121,18 +123,19 @@ function MenuPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void
   );
 }
 
-function BlogPanel({ posts, onNavigate }: { posts: BlogCard[]; onNavigate: () => void }) {
+/** A title and blurb on the left, picture cards on the right: the Blog and Research menus. */
+function CardsPanel({ section, onNavigate }: { section: CardSection; onNavigate: () => void }) {
   return (
     <div className="grid lg:grid-cols-2">
       <div className="flex flex-col py-10 pr-10">
-        <p className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em]">Blog</p>
-        <p className="mt-1 text-sm text-muted-foreground">Guides on user research, personas and usability testing</p>
-        <Link href="/blog" onClick={onNavigate} className="group mt-auto inline-flex items-center gap-1.5 pt-10 text-[15px] font-medium">
-          Read more <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+        <p className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em]">{section.label}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{section.blurb}</p>
+        <Link href={section.href} onClick={onNavigate} className="group mt-auto inline-flex items-center gap-1.5 pt-10 text-[15px] font-medium">
+          {section.more} <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
       <div className="grid gap-6 py-10 sm:grid-cols-2 lg:pl-10">
-        {posts.map((p) => (
+        {section.cards.map((p) => (
           <Link key={p.href} href={p.href} onClick={onNavigate} className="group flex flex-col gap-3">
             <ArtTile src={p.image} className="aspect-[16/10]" />
             <span className="text-[15px] leading-snug font-medium text-pretty">
@@ -147,7 +150,7 @@ function BlogPanel({ posts, onNavigate }: { posts: BlogCard[]; onNavigate: () =>
 
 const triggerClass = "inline-flex h-9 items-center gap-1 rounded-full px-4 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function MainNav({ menus, posts, actions }: { menus: NavMenu[]; posts: BlogCard[]; actions: ReactNode }) {
+export function MainNav({ menus, sections, actions }: { menus: NavMenu[]; sections: CardSection[]; actions: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelId = useId();
@@ -189,8 +192,9 @@ export function MainNav({ menus, posts, actions }: { menus: NavMenu[]; posts: Bl
   }, [open]);
   useEffect(() => cancelClose, []);
 
-  const all = [...menus.map((m) => m.label), "Blog"];
+  const all = [...menus.map((m) => m.label), ...sections.map((s) => s.label)];
   const active = menus.find((m) => m.label === open);
+  const activeSection = sections.find((s) => s.label === open);
 
   return (
     <header
@@ -216,23 +220,20 @@ export function MainNav({ menus, posts, actions }: { menus: NavMenu[]; posts: Bl
               {label}
             </button>
           ))}
-          <Link href="/research" onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground/80 hover:text-foreground")}>
-            Research
-          </Link>
           <Link href="/company" onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground/80 hover:text-foreground")}>
             Company
           </Link>
         </nav>
         <div className="ml-auto hidden items-center lg:flex">{actions}</div>
-        <MobileNav menus={menus} posts={posts} />
+        <MobileNav menus={menus} sections={sections} />
       </div>
 
       {open && (
         <div id={panelId} role="region" aria-label={open} className="absolute inset-x-0 top-full border-b border-border bg-background shadow-[0_24px_48px_-24px_rgb(0_0_0/0.12)] animate-in fade-in slide-in-from-top-1 duration-200">
-          {open === "Blog" ? (
+          {activeSection ? (
             <div className="bg-[linear-gradient(to_right,var(--background)_50%,#f4f4f5_50%)] max-lg:bg-background">
               <div className="container-marketing">
-                <BlogPanel posts={posts} onNavigate={close} />
+                <CardsPanel key={activeSection.label} section={activeSection} onNavigate={close} />
               </div>
             </div>
           ) : (
@@ -250,7 +251,7 @@ export function MainNav({ menus, posts, actions }: { menus: NavMenu[]; posts: Bl
 
 const mobileLink = "flex items-center gap-1.5 py-1.5 text-[15px] no-underline!";
 
-function MobileNav({ menus, posts }: { menus: NavMenu[]; posts: BlogCard[] }) {
+function MobileNav({ menus, sections }: { menus: NavMenu[]; sections: CardSection[] }) {
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="ghost" size="icon" className="ml-auto lg:hidden" aria-label="Open menu" />}>
@@ -288,22 +289,21 @@ function MobileNav({ menus, posts }: { menus: NavMenu[]; posts: BlogCard[] }) {
                 </AccordionContent>
               </AccordionItem>
             ))}
-            <AccordionItem value="Blog">
-              <AccordionTrigger className="text-base">Blog</AccordionTrigger>
-              <AccordionContent>
-                <ul className="grid gap-1 pb-2">
-                  {[...posts, { href: "/blog", title: "All posts", image: "" }].map((p) => (
-                    <li key={p.href}>
-                      <SheetClose render={<Link href={p.href} className={mobileLink} />}>{p.title}</SheetClose>
-                    </li>
-                  ))}
-                </ul>
-              </AccordionContent>
-            </AccordionItem>
+            {sections.map((s) => (
+              <AccordionItem key={s.label} value={s.label}>
+                <AccordionTrigger className="text-base">{s.label}</AccordionTrigger>
+                <AccordionContent>
+                  <ul className="grid gap-1 pb-2">
+                    {[...s.cards, { href: s.href, title: s.more, image: "" }].map((p) => (
+                      <li key={p.href}>
+                        <SheetClose render={<Link href={p.href} className={mobileLink} />}>{p.title}</SheetClose>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
           </Accordion>
-          <SheetClose render={<Link href="/research" className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
-            Research <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground" />
-          </SheetClose>
           <SheetClose render={<Link href="/company" className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
             Company <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground" />
           </SheetClose>

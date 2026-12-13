@@ -17,7 +17,8 @@ export type NavColumn = {
   span?: 2 | 3 | 4 | 5;
 };
 export type NavFeature = { href: string; art: SculptureName; eyebrow: string; title: string };
-export type NavMenu = { label: string; columns: NavColumn[]; feature?: NavFeature };
+/** `features` shows several picture cards side by side (Blog shows two posts). */
+export type NavMenu = { label: string; columns: NavColumn[]; feature?: NavFeature; features?: NavFeature[] };
 
 export const PRODUCT_MENU: NavMenu = {
   label: "Product",

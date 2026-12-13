@@ -16,9 +16,6 @@ import { ArtTile } from "./art-tile";
 import type { NavColumn, NavIcon, NavItem, NavMenu } from "./nav-data";
 import { cn } from "@/lib/utils";
 
-export type BlogCard = { href: string; title: string; image: string };
-/** A menu shown as picture cards, like Blog and Research. */
-export type CardSection = { label: string; blurb: string; href: string; more: string; cards: BlogCard[] };
 
 const ICONS: Record<NavIcon, LucideIcon | typeof GithubMark> = {
   personas: UsersIcon,
@@ -75,7 +72,7 @@ function Column({ column, onNavigate, onHover }: { column: NavColumn; onNavigate
                   </>
                 ) : (
                   <span className="inline-flex items-center gap-2.5 text-[15px] transition-colors group-hover:text-muted-foreground">
-                    {Icon && <Icon className="size-4 text-muted-foreground" />}
+                    {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
                     {item.label}
                     {item.external && <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />}
                   </span>
@@ -94,13 +91,12 @@ function Column({ column, onNavigate, onHover }: { column: NavColumn; onNavigate
   );
 }
 
-/** Columns of links, plus a picture card: the menu's feature, or whichever item with art was hovered last. */
+/** Columns of links, plus picture cards: the menu's features, or whichever item with art was hovered last. */
 function MenuPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void }) {
+  const features = menu.features ?? (menu.feature ? [menu.feature] : []);
   const firstWithArt = menu.columns.flatMap((c) => c.items).find((i) => i.art);
-  const [hovered, setHovered] = useState<NavItem | undefined>(menu.feature ? undefined : firstWithArt);
-  const card = hovered?.art
-    ? { href: hovered.href, art: hovered.art, eyebrow: hovered.label, title: hovered.blurb ?? hovered.label }
-    : menu.feature;
+  const [hovered, setHovered] = useState<NavItem | undefined>(features.length ? undefined : firstWithArt);
+  const cards = hovered?.art ? [{ href: hovered.href, art: hovered.art, eyebrow: hovered.label, title: hovered.blurb ?? hovered.label }] : features;
   const SPAN = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4", 5: "lg:col-span-5" } as const;
   const spans = menu.columns.map((c) => SPAN[c.span ?? (c.wide ? 5 : c.size === "lg" ? 4 : 2)]);
   return (
@@ -110,47 +106,27 @@ function MenuPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void
           <Column column={c} onNavigate={onNavigate} onHover={(item) => item.art && setHovered(item)} />
         </div>
       ))}
-      {card && (
-        <Link href={card.href} onClick={onNavigate} className="group hidden flex-col gap-3 lg:col-span-3 lg:col-start-10 lg:flex">
+      {cards.map((card, i) => (
+        <Link
+          key={card.href}
+          href={card.href}
+          onClick={onNavigate}
+          className={cn("group hidden flex-col gap-3 lg:col-span-3 lg:flex", i === 0 && (cards.length === 2 ? "lg:col-start-7" : "lg:col-start-10"))}
+        >
           <ArtTile src={artSrc(card.art)} className="aspect-[4/3]" />
           <span className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">{card.eyebrow}</span>
-          <span className="inline-flex items-center gap-1.5 text-[15px] leading-snug font-medium">
-            {card.title} <ArrowRightIcon className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+          <span className="text-[15px] leading-snug font-medium text-pretty">
+            {card.title} <ArrowRightIcon className="inline size-4 align-[-3px] transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
-      )}
-    </div>
-  );
-}
-
-/** A title and blurb on the left, picture cards on the right: the Blog and Research menus. */
-function CardsPanel({ section, onNavigate }: { section: CardSection; onNavigate: () => void }) {
-  return (
-    <div className="grid lg:grid-cols-2">
-      <div className="flex flex-col py-10 pr-10">
-        <p className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em]">{section.label}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{section.blurb}</p>
-        <Link href={section.href} onClick={onNavigate} className="group mt-auto inline-flex items-center gap-1.5 pt-10 text-[15px] font-medium">
-          {section.more} <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-      </div>
-      <div className="grid gap-6 py-10 sm:grid-cols-2 lg:pl-10">
-        {section.cards.map((p) => (
-          <Link key={p.href} href={p.href} onClick={onNavigate} className="group flex flex-col gap-3">
-            <ArtTile src={p.image} className="aspect-[16/10]" />
-            <span className="text-[15px] leading-snug font-medium text-pretty">
-              {p.title} <ArrowRightIcon className="inline size-4 align-[-3px] transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </Link>
-        ))}
-      </div>
+      ))}
     </div>
   );
 }
 
 const triggerClass = "inline-flex h-9 items-center gap-1 rounded-full px-4 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function MainNav({ menus, sections, actions }: { menus: NavMenu[]; sections: CardSection[]; actions: ReactNode }) {
+export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelId = useId();
@@ -192,9 +168,8 @@ export function MainNav({ menus, sections, actions }: { menus: NavMenu[]; sectio
   }, [open]);
   useEffect(() => cancelClose, []);
 
-  const all = [...menus.map((m) => m.label), ...sections.map((s) => s.label)];
+  const all = menus.map((m) => m.label);
   const active = menus.find((m) => m.label === open);
-  const activeSection = sections.find((s) => s.label === open);
 
   return (
     <header
@@ -225,23 +200,15 @@ export function MainNav({ menus, sections, actions }: { menus: NavMenu[]; sectio
           </Link>
         </nav>
         <div className="ml-auto hidden items-center lg:flex">{actions}</div>
-        <MobileNav menus={menus} sections={sections} />
+        <MobileNav menus={menus} />
       </div>
 
       {open && (
         <div id={panelId} role="region" aria-label={open} className="absolute inset-x-0 top-full border-b border-border bg-background shadow-[0_24px_48px_-24px_rgb(0_0_0/0.12)] animate-in fade-in slide-in-from-top-1 duration-200">
-          {activeSection ? (
-            <div className="bg-[linear-gradient(to_right,var(--background)_50%,#f4f4f5_50%)] max-lg:bg-background">
-              <div className="container-marketing">
-                <CardsPanel key={activeSection.label} section={activeSection} onNavigate={close} />
-              </div>
+          {active && (
+            <div className="container-marketing py-10">
+              <MenuPanel key={active.label} menu={active} onNavigate={close} />
             </div>
-          ) : (
-            active && (
-              <div className="container-marketing py-10">
-                <MenuPanel key={active.label} menu={active} onNavigate={close} />
-              </div>
-            )
           )}
         </div>
       )}
@@ -251,7 +218,7 @@ export function MainNav({ menus, sections, actions }: { menus: NavMenu[]; sectio
 
 const mobileLink = "flex items-center gap-1.5 py-1.5 text-[15px] no-underline!";
 
-function MobileNav({ menus, sections }: { menus: NavMenu[]; sections: CardSection[] }) {
+function MobileNav({ menus }: { menus: NavMenu[] }) {
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="ghost" size="icon" className="ml-auto lg:hidden" aria-label="Open menu" />}>
@@ -286,20 +253,6 @@ function MobileNav({ menus, sections }: { menus: NavMenu[]; sections: CardSectio
                       </div>
                     ))}
                   </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-            {sections.map((s) => (
-              <AccordionItem key={s.label} value={s.label}>
-                <AccordionTrigger className="text-base">{s.label}</AccordionTrigger>
-                <AccordionContent>
-                  <ul className="grid gap-1 pb-2">
-                    {[...s.cards, { href: s.href, title: s.more, image: "" }].map((p) => (
-                      <li key={p.href}>
-                        <SheetClose render={<Link href={p.href} className={mobileLink} />}>{p.title}</SheetClose>
-                      </li>
-                    ))}
-                  </ul>
                 </AccordionContent>
               </AccordionItem>
             ))}

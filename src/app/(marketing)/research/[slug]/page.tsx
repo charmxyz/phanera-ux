@@ -187,9 +187,10 @@ async function PaperBody({ params }: { params: PageProps<"/research/[slug]">["pa
         </h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-3">
           {paper.findings.map((f) => (
-            <li key={f.stat} className="rounded-2xl border border-border p-5">
-              <p className="font-mono text-2xl tracking-tight">{f.stat}</p>
-              <p className="mt-2 text-sm text-pretty text-muted-foreground">{f.text}</p>
+            <li key={f.stat} className="rounded-2xl border border-border p-6">
+              <p className="text-4xl font-medium tracking-[-0.03em]">{f.stat}</p>
+              <p className="mt-1 font-medium">{f.label}</p>
+              <p className="mt-3 text-sm text-pretty text-muted-foreground">{f.text}</p>
             </li>
           ))}
         </ul>

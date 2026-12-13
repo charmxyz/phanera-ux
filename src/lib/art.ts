@@ -36,9 +36,11 @@ const BLOG_ART: Record<string, SculptureName> = {
   "what-is-an-ai-persona": "acorn",
 };
 
-export function blogArt(slug: string) {
+export function blogArtName(slug: string): SculptureName {
   let h = 0;
   for (let i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) >>> 0;
   const pool = Object.values(BLOG_ART);
-  return artSrc(BLOG_ART[slug] ?? pool[h % pool.length]);
+  return BLOG_ART[slug] ?? pool[h % pool.length];
 }
+
+export const blogArt = (slug: string) => artSrc(blogArtName(slug));

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, CodeXmlIcon, ServerIcon, SquareKanbanIcon } from "lucide-react";
-import { VoxelBrowserView } from "@/components/landing/browser/voxel-browser-view";
+import { VoxelSculpture } from "@/components/voxel/voxel-sculpture";
 import { ExploreForm } from "@/components/landing/explore-form";
 import {
   AgentReadiness, FAQ, FinalCTA, Findings, HowItWorks, Personas, Pricing, SectionHeading, SessionEvidence, SessionReplaySection,
@@ -65,7 +65,7 @@ export default function ProductPage() {
             <ExploreForm className="mt-9 max-w-lg" id="product-hero-url" />
             <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>
           </div>
-          <VoxelBrowserView className="-mx-4 h-[46vh] min-h-[320px] sm:mx-0 lg:h-[620px]" />
+          <VoxelSculpture name="honeycomb" className="-mx-4 h-[46vh] min-h-[320px] sm:mx-0 lg:h-[620px]" />
         </div>
       </section>
       <Personas id="personas" />

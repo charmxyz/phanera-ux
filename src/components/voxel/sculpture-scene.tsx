@@ -85,7 +85,7 @@ const VIEW: Partial<Record<SculptureName, View>> = {
   ginkgo: { elevation: 0.3, yaw: 0, tiltX: -0.2, spin: 0 },
   jellyfish: { elevation: 0.25, yaw: 0, spin: 0.05 },
   wave: { elevation: 0.3, yaw: -0.55, spin: 0 },
-  honeycomb: { elevation: 0.7, yaw: 0.2, spin: 0.05 },
+  honeycomb: { elevation: 0.6, yaw: 0.2, spin: 0.06 },
   geodesic: { elevation: 0.3, yaw: 0.1, spin: 0.05 },
   arch: { elevation: 0.2, yaw: 0.45, spin: 0.06 },
   mountain: { elevation: 0.5, yaw: 0.3, spin: 0.05 },

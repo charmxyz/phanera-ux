@@ -2,32 +2,43 @@ import type { SculptureName } from "@/components/voxel/sculptures";
 
 /**
  * Pre-rendered voxel sculptures in public/art, made by scripts/render-art.mjs from
- * the same generators as the live scenes. Each sculpture has two views.
+ * the same generators as the live scenes.
  */
-export const ART_VIEWS = [0, 1] as const;
-/** Extra turn for each view, radians. */
-export const ART_YAW = [0, -0.75];
+export const artSrc = (name: SculptureName) => `/art/${name}.webp`;
 
-export const artSrc = (name: SculptureName, view: 0 | 1 = 0) => `/art/${name}-${view}.webp`;
-
-/** Hand-picked art for posts; anything else gets a stable pick from its slug. */
+/**
+ * One sculpture per post, none shared with another post or with the solution pages
+ * and menus. Give a new post its own entry (add a sculpture and render it if
+ * needed); until then it borrows one from the posts above.
+ */
 const BLOG_ART: Record<string, SculptureName> = {
-  "what-is-a-user-persona": "butterfly",
-  "how-to-create-a-user-persona": "bonsai",
-  "ai-persona-generator": "dandelion",
-  "what-is-an-ai-persona": "orbit",
-  "synthetic-users": "crystal",
-  "checkout-usability-testing": "shell",
-  "phanera-api": "knot",
-  "how-to-test-a-website-on-mobile": "ripple",
-  "website-credibility-checklist": "cairn",
+  "ai-persona-generator": "succulent",
+  "ai-personas-vs-human-testers-agent-seo": "borromean",
+  "ai-usability-testing": "cinquefoil",
+  "ai-user-persona-testing": "mushroom",
+  "b2b-prototype-testing": "arch",
+  "checkout-usability-testing": "slinky",
+  "how-to-create-a-user-persona": "fern",
+  "how-to-test-a-website-on-mobile": "scallop",
+  "mobile-usability-testing": "pinecone",
+  "persona-based-testing": "balloon",
+  "phanera-api": "helix",
+  "synthetic-users": "jellyfish",
+  "usability-testing-metrics": "mountain",
+  "usability-testing-questions": "tower",
+  "usability-testing-report": "ginkgo",
+  "usability-testing-scenarios": "stair",
+  "usability-testing-template": "mobius",
+  "user-research-methods": "coral",
+  "website-credibility-checklist": "cactus",
+  "website-usability-testing": "wave",
+  "what-is-a-user-persona": "conifer",
+  "what-is-an-ai-persona": "acorn",
 };
-const ALL: SculptureName[] = ["knot", "shell", "butterfly", "bonsai", "orbit", "cairn", "crystal", "ripple", "dandelion"];
 
 export function blogArt(slug: string) {
   let h = 0;
   for (let i = 0; i < slug.length; i++) h = (h * 31 + slug.charCodeAt(i)) >>> 0;
-  const name = BLOG_ART[slug] ?? ALL[h % ALL.length];
-  const view = (BLOG_ART[slug] ? 0 : (h >>> 4) % 2) as 0 | 1;
-  return artSrc(name, view);
+  const pool = Object.values(BLOG_ART);
+  return artSrc(BLOG_ART[slug] ?? pool[h % pool.length]);
 }

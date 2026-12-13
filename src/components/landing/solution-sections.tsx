@@ -68,24 +68,6 @@ export function SolutionHero({ s }: { s: Solution }) {
   );
 }
 
-/* ------------------------------------------------------------- Outcomes */
-export function SolutionOutcomes({ s }: { s: Solution }) {
-  return (
-    <section className="pb-8 lg:pb-16">
-      <div className="container-marketing">
-        <dl className="grid border-y border-border sm:grid-cols-3">
-          {s.outcomes.map((o, i) => (
-            <div key={o.value} className={cn("py-8 sm:px-8", i > 0 && "border-t border-border sm:border-t-0 sm:border-l", i === 0 && "sm:pl-0")}>
-              <dt className="text-3xl font-medium tracking-[-0.03em] sm:text-4xl">{o.value}</dt>
-              <dd className="mt-2 max-w-[260px] text-sm text-pretty text-muted-foreground">{o.label}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
 /* ---------------------------------------------------------------- Shift */
 export function SolutionShift({ s }: { s: Solution }) {
   return (

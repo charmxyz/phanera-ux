@@ -92,9 +92,9 @@ const EXAMPLE_PERSONAS = [
   { name: "Morgan", role: "AI assistant", goal: "Giving its user an answer they can rely on.", behaviour: "Reads structure, not visuals", trait: "Literal" },
 ];
 
-export function Personas() {
+export function Personas({ id = "product" }: { id?: string }) {
   return (
-    <section id="product" className="scroll-mt-16 py-24">
+    <section id={id} className="scroll-mt-16 py-24">
       <div className="container-marketing">
         <SectionHeading eyebrow="AI personas" icon={UsersIcon} title="Different AI personas. Different perspectives.">
           Generate synthetic user personas with different motivations and behaviours, and watch them attempt the same task on your website.

@@ -16,8 +16,6 @@ export type Solution = {
   nav: { label: string; blurb: string };
   meta: { title: string; description: string; keywords: string[] };
   hero: { title: string; subtitle: string };
-  /** Business outcomes, shown as a three-up strip under the hero. */
-  outcomes: { value: string; label: string }[];
   shift: { title: string; before: string[]; after: string[] };
   demo: { title: string; body: string };
   steps: { title: string; body: string }[];
@@ -47,11 +45,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Faster QA. Fewer broken releases.",
       subtitle: "AI personas walk your key journeys in a real browser and report exactly where they got stuck, with a screenshot of every step. Run it before every release.",
     },
-    outcomes: [
-      { value: "Minutes", label: "from a URL to a full run of your key journeys" },
-      { value: "Every step", label: "recorded with a screenshot, the action and the reason" },
-      { value: "Re-tests", label: "of each fix with the personas who hit it, from Jira or the API" },
-    ],
     shift: {
       title: "From manual click-throughs to a repeatable check.",
       before: [
@@ -114,11 +107,6 @@ export const SOLUTIONS: Solution[] = [
       title: "User research in minutes, not weeks.",
       subtitle: "Send AI personas with different goals and patience through the same task. See who succeeds, who gets stuck and why, before you spend a week recruiting.",
     },
-    outcomes: [
-      { value: "Minutes", label: "per study, instead of weeks of recruiting and scheduling" },
-      { value: "Up to 10", label: "personas per test, each with its own goal and habits" },
-      { value: "Every step", label: "replayable, with the persona's reasoning" },
-    ],
     shift: {
       title: "Research before the research.",
       before: [
@@ -180,11 +168,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Find the friction that costs you customers.",
       subtitle: "Analytics shows where visitors drop off. Phanera shows why: AI personas attempt your sign-up or checkout and report what confused them, step by step.",
     },
-    outcomes: [
-      { value: "The why", label: "behind each drop-off, in the persona's own words" },
-      { value: "Ranked", label: "fixes ordered by severity, so you start with the biggest leak" },
-      { value: "Pre-launch", label: "checks on a new funnel before it costs you traffic" },
-    ],
     shift: {
       title: "From guessing to knowing.",
       before: [
@@ -245,11 +228,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Validate the design before you build the rest.",
       subtitle: "Put a prototype or preview link in front of AI personas the day it's ready. Find the confusing steps while they're still cheap to change.",
     },
-    outcomes: [
-      { value: "Same day", label: "feedback on a new flow, without booking sessions" },
-      { value: "Earlier", label: "fixes, while they're a design change and not a rebuild" },
-      { value: "Every version", label: "tested, not just the final one" },
-    ],
     shift: {
       title: "Test earlier. Change less later.",
       before: [
@@ -310,11 +288,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Be the answer when buyers ask AI.",
       subtitle: "More buyers ask ChatGPT and other assistants which product to choose. Phanera checks whether those assistants can find, read and use your pages, and whether they get your product right.",
     },
-    outcomes: [
-      { value: "Every test", label: "includes an AI assistant persona alongside your human ones" },
-      { value: "4 checks", label: "can they find, read and use your pages, and get you right" },
-      { value: "Fixes", label: "specific enough to hand straight to your developers" },
-    ],
     shift: {
       title: "Your next visitor might not be a person.",
       before: [
@@ -377,11 +350,6 @@ export const SOLUTIONS: Solution[] = [
       title: "More shoppers reach checkout.",
       subtitle: "AI shoppers search, compare and add to cart on your store, then show you every moment they hesitated, from the product page to the payment step.",
     },
-    outcomes: [
-      { value: "To payment", label: "personas complete the journey and stop before paying" },
-      { value: "Any device", label: "phone and desktop shoppers, each with their own habits" },
-      { value: "AI shoppers", label: "see how shopping assistants read your product pages" },
-    ],
     shift: {
       title: "Small friction, lost sales.",
       before: [
@@ -442,11 +410,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Turn more visitors into trials.",
       subtitle: "B2B buyers decide fast and in groups. Send a skeptical budget owner, a hurried evaluator and a technical buyer through your site and see who makes it to sign-up.",
     },
-    outcomes: [
-      { value: "Whole team", label: "budget owners, evaluators and engineers in one test" },
-      { value: "To sign-up", label: "the pages that decide a trial, tested together" },
-      { value: "Each release", label: "re-checked so a redesign doesn't break the path" },
-    ],
     shift: {
       title: "Every buyer, not just the average one.",
       before: [
@@ -507,11 +470,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Clear enough to trust.",
       subtitle: "In finance, confusion looks like risk. AI personas read your rates, fees and product pages the way cautious customers do, and show you where the story breaks down.",
     },
-    outcomes: [
-      { value: "Fine print", label: "read by personas who check every fee and condition" },
-      { value: "Read-only", label: "personas never submit applications or change data" },
-      { value: "Self-host", label: "run it on your own servers with your own API key" },
-    ],
     shift: {
       title: "Clarity you can check.",
       before: [
@@ -572,11 +530,6 @@ export const SOLUTIONS: Solution[] = [
       title: "Show clients evidence, not opinions.",
       subtitle: "Test a prospect's site before the pitch, every prototype during the project and the final build before handover. Share one report with replays and fixes.",
     },
-    outcomes: [
-      { value: "Pre-pitch", label: "audits of a prospect's site, ready in minutes" },
-      { value: "Every iteration", label: "tested, with replays the whole team can watch" },
-      { value: "One link", label: "reports clients can open and act on" },
-    ],
     shift: {
       title: "Settle the debate with a replay.",
       before: [

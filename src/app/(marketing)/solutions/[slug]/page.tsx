@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FinalCTA } from "@/components/landing/sections";
 import {
-  SolutionCapabilities, SolutionCode, SolutionDemo, SolutionFAQ, SolutionHero, SolutionOutcomes, SolutionRelated, SolutionShift, SolutionSteps, SolutionTasks,
+  SolutionCapabilities, SolutionCode, SolutionDemo, SolutionFAQ, SolutionHero, SolutionRelated, SolutionShift, SolutionSteps, SolutionTasks,
 } from "@/components/landing/solution-sections";
 import { SITE_URL } from "@/lib/blog";
 import { SOLUTIONS, getSolution } from "@/lib/solutions";
@@ -60,7 +60,6 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SolutionHero s={s} />
-      <SolutionOutcomes s={s} />
       <SolutionShift s={s} />
       <SolutionDemo s={s} />
       <SolutionSteps s={s} />

@@ -19,12 +19,6 @@ const PRINCIPLES = [
   { t: "Careful with your site", d: "Personas never buy anything or submit forms that change data. They look, click and read." },
 ];
 
-const FACTS = [
-  { v: "MIT", l: "Open-source licence" },
-  { v: "Chromium", l: "Every session runs in a real browser" },
-  { v: "Claude", l: "The models behind every persona" },
-];
-
 export default function CompanyPage() {
   return (
     <>
@@ -75,19 +69,6 @@ export default function CompanyPage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="pb-12">
-        <div className="container-marketing">
-          <dl className="grid border-y border-border sm:grid-cols-3">
-            {FACTS.map((f, i) => (
-              <div key={f.v} className={i ? "border-t border-border py-8 sm:border-t-0 sm:border-l sm:px-8" : "py-8"}>
-                <dt className="text-3xl font-medium tracking-[-0.03em] sm:text-4xl">{f.v}</dt>
-                <dd className="mt-2 text-sm text-muted-foreground">{f.l}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 

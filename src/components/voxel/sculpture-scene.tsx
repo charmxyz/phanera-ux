@@ -59,7 +59,9 @@ const MOTION: Partial<Record<SculptureName, string>> = {
 };
 
 /** Camera and turntable setup per sculpture. */
-const VIEW: Record<SculptureName, { elevation: number; yaw: number; tiltX?: number; spin: number; fit?: number }> = {
+type View = { elevation: number; yaw: number; tiltX?: number; spin: number; fit?: number };
+const DEFAULT_VIEW: View = { elevation: 0.3, yaw: 0.4, spin: 0.08 };
+const VIEW: Partial<Record<SculptureName, View>> = {
   knot: { elevation: 0.25, yaw: 0.35, tiltX: -0.2, spin: 0.1 },
   shell: { elevation: 0.3, yaw: 0.45, tiltX: -0.25, spin: 0.05 },
   butterfly: { elevation: 0.55, yaw: 0, tiltX: -0.35, spin: 0 },
@@ -69,6 +71,28 @@ const VIEW: Record<SculptureName, { elevation: number; yaw: number; tiltX?: numb
   crystal: { elevation: 0.3, yaw: 0.4, spin: 0.1 },
   ripple: { elevation: 0.62, yaw: 0, spin: 0.03, fit: 0.95 },
   dandelion: { elevation: 0.2, yaw: 0, spin: 0.06 },
+  borromean: { elevation: 0.45, yaw: 0.6, tiltX: 0.3, spin: 0.08 },
+  mobius: { elevation: 0.32, yaw: 1.1, tiltX: 0.25, spin: 0.08 },
+  helix: { elevation: 0.15, yaw: 0, tiltX: 0, spin: 0.1 },
+  slinky: { elevation: 0.3, yaw: 0.5, spin: 0.06 },
+  tower: { elevation: 0.2, yaw: 0, tiltX: 0, spin: 0.08 },
+  scallop: { elevation: 0.35, yaw: 0, tiltX: -0.25, spin: 0 },
+  succulent: { elevation: 0.75, yaw: 0, spin: 0.05 },
+  pinecone: { elevation: 0.2, yaw: 0, spin: 0.08 },
+  mushroom: { elevation: 0.25, yaw: 0.2, spin: 0.06 },
+  cactus: { elevation: 0.15, yaw: 0.2, spin: 0.06 },
+  fern: { elevation: 0.2, yaw: -0.2, spin: 0 },
+  ginkgo: { elevation: 0.3, yaw: 0, tiltX: -0.2, spin: 0 },
+  jellyfish: { elevation: 0.25, yaw: 0, spin: 0.05 },
+  wave: { elevation: 0.3, yaw: -0.55, spin: 0 },
+  honeycomb: { elevation: 0.7, yaw: 0.2, spin: 0.05 },
+  geodesic: { elevation: 0.3, yaw: 0.1, spin: 0.05 },
+  arch: { elevation: 0.2, yaw: 0.45, spin: 0.06 },
+  mountain: { elevation: 0.5, yaw: 0.3, spin: 0.05 },
+  stair: { elevation: 0.3, yaw: 0.2, spin: 0.08 },
+  acorn: { elevation: 0.3, yaw: 0, spin: 0.06 },
+  conifer: { elevation: 0.15, yaw: 0, spin: 0.06 },
+  balloon: { elevation: 0.15, yaw: 0, spin: 0.06 },
 };
 
 const ASSEMBLE = 3.2;
@@ -80,7 +104,7 @@ const played = new Set<SculptureName>();
 function Sculpture({ name, lite, still, frozen, yaw = 0, onReady }: Omit<SculptureSceneProps, "active">) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const spin = useRef<THREE.Group>(null);
-  const view = VIEW[name];
+  const view = VIEW[name] ?? DEFAULT_VIEW;
   const finished = still || frozen || played.has(name);
   const time = useRef(frozen ? FROZEN_AT : finished ? ASSEMBLE + 1 : 0);
 
@@ -161,7 +185,7 @@ function Rig({ name, still, radius }: { name: SculptureName; still: boolean; rad
   const height = useThree((s) => s.size.height);
   const pointer = useWindowPointer(!still);
   const eased = useRef({ x: 0, y: 0 });
-  const view = VIEW[name];
+  const view = VIEW[name] ?? DEFAULT_VIEW;
   const fov = 30;
   const aspect = width / Math.max(1, height);
   // Fit the bounding sphere, pulling back on narrow canvases.

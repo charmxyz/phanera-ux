@@ -1,4 +1,4 @@
-// Renders every voxel sculpture to public/art/<name>-<view>.webp (transparent).
+// Renders every voxel sculpture to public/art/<name>.webp (transparent).
 //   pnpm dev            (the /promo routes only exist in development)
 //   node scripts/render-art.mjs http://localhost:3000 [name ...]
 import { writeFile } from "node:fs/promises";
@@ -6,14 +6,19 @@ import { chromium } from "playwright-core";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const only = process.argv.slice(3);
-const NAMES = ["knot", "shell", "butterfly", "bonsai", "orbit", "cairn", "crystal", "ripple", "dandelion"].filter((n) => !only.length || only.includes(n));
+// Keep in step with SCULPTURES in src/components/voxel/sculptures.ts.
+const ALL = [
+  "knot", "shell", "butterfly", "bonsai", "orbit", "cairn", "crystal", "ripple", "dandelion",
+  "cinquefoil", "borromean", "mobius", "helix", "slinky", "tower", "scallop", "succulent", "pinecone", "mushroom", "cactus", "coral", "fern",
+  "ginkgo", "jellyfish", "wave", "honeycomb", "geodesic", "arch", "mountain", "stair", "acorn", "conifer", "balloon",
+];
+const NAMES = ALL.filter((n) => !only.length || only.includes(n));
 
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const ctx = await browser.newContext({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1.5 });
 const page = await ctx.newPage();
-for (const name of NAMES)
-  for (const view of [0, 1]) {
-    await page.goto(`${base}/promo/art/${name}?view=${view}`, { waitUntil: "load" });
+for (const name of NAMES) {
+    await page.goto(`${base}/promo/art/${name}`, { waitUntil: "load" });
     await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     await page.waitForSelector("#art[data-ready]", { timeout: 60000 });
     await page.waitForTimeout(2500);
@@ -29,7 +34,7 @@ for (const name of NAMES)
       c.getContext("2d").drawImage(img, 0, 0);
       return c.toDataURL("image/webp", 0.86).split(",")[1];
     }, png.toString("base64"));
-    await writeFile(`public/art/${name}-${view}.webp`, Buffer.from(webp, "base64"));
-    console.log(`saved public/art/${name}-${view}.webp`);
+    await writeFile(`public/art/${name}.webp`, Buffer.from(webp, "base64"));
+    console.log(`saved public/art/${name}.webp`);
   }
 await browser.close();

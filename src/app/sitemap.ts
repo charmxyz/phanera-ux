@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPosts();
   return [
     { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE_URL}/product`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/pricing`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/solutions`, changeFrequency: "monthly", priority: 0.7 },
     ...SOLUTIONS.map((s) => ({ url: `${SITE_URL}/solutions/${s.slug}`, changeFrequency: "monthly" as const, priority: s.kind === "use-case" ? 0.8 : 0.7 })),

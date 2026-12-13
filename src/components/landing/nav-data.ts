@@ -26,33 +26,34 @@ export const PRODUCT_MENU: NavMenu = {
       title: "Platform",
       size: "lg",
       items: [
-        { href: "/#product", label: "AI personas", blurb: "Synthetic users with real goals" },
-        { href: "/#how-it-works", label: "Usability tests", blurb: "Real tasks in a real browser" },
-        { href: "/#findings", label: "Findings", blurb: "Prioritised issues with fixes" },
+        { href: "/product#personas", label: "AI personas", blurb: "Synthetic users with real goals" },
+        { href: "/product#how-it-works", label: "Usability tests", blurb: "Real tasks in a real browser" },
+        { href: "/product#findings", label: "Findings", blurb: "Prioritised issues with fixes" },
       ],
     },
     {
       title: "Features",
       size: "sm",
       items: [
-        { href: "/#journeys", label: "User journeys", icon: "journeys" },
-        { href: "/#replays", label: "Session replays", icon: "replays" },
-        { href: "/#ai-accessibility", label: "AI accessibility", icon: "ai" },
+        { href: "/product#journeys", label: "User journeys", icon: "journeys" },
+        { href: "/product#replays", label: "Session replays", icon: "replays" },
+        { href: "/product#ai-accessibility", label: "AI accessibility", icon: "ai" },
+        { href: "/product#integrations", label: "Integrations", icon: "jira" },
         { href: "/docs/api#retests", label: "Re-tests", icon: "retest" },
-        { href: "/#findings", label: "Shareable reports", icon: "report" },
       ],
     },
     {
-      title: "Plans",
+      title: "Product",
       size: "sm",
       items: [
+        { href: "/product", label: "Product overview" },
         { href: "/pricing", label: "Pricing" },
         { href: "/self-host", label: "Self-hosting" },
         { href: GITHUB_URL, label: "Open source", external: true },
       ],
     },
   ],
-  feature: { href: "/#how-it-works", art: "knot", eyebrow: "See it work", title: "Watch four AI personas test a store" },
+  feature: { href: "/product#how-it-works", art: "honeycomb", eyebrow: "See it work", title: "Watch four AI personas test a store" },
 };
 
 export const SOLUTIONS_MENU: NavMenu = {
@@ -93,7 +94,6 @@ export const RESOURCES_MENU: NavMenu = {
         { href: "/docs/api", label: "API reference", icon: "api" },
         { href: "/self-host", label: "Self-hosting", icon: "server" },
         { href: GITHUB_URL, label: "GitHub", icon: "github", external: true },
-        { href: "/llms.txt", label: "llms.txt", icon: "file", external: true },
       ],
     },
     {
@@ -107,7 +107,7 @@ export const RESOURCES_MENU: NavMenu = {
       ],
     },
   ],
-  feature: { href: "/docs/api", art: "crystal", eyebrow: "REST API", title: "Run usability tests from your CI" },
+  feature: { href: "/docs/api", art: "geodesic", eyebrow: "REST API", title: "Run usability tests from your CI" },
 };
 
 /** Footer columns, mirroring the header. */
@@ -115,9 +115,9 @@ export const FOOTER_COLUMNS: { title: string; items: NavItem[] }[] = [
   {
     title: "Product",
     items: [
-      { href: "/#product", label: "AI personas" },
-      { href: "/#how-it-works", label: "Usability tests" },
-      { href: "/#findings", label: "Findings" },
+      { href: "/product", label: "Overview" },
+      { href: "/product#personas", label: "AI personas" },
+      { href: "/product#findings", label: "Findings" },
       { href: "/pricing", label: "Pricing" },
       { href: "/self-host", label: "Self-hosting" },
     ],

@@ -14,7 +14,7 @@ import { HeroFlower } from "./flower/hero-flower";
 import { ExploreForm } from "./explore-form";
 import { cn } from "@/lib/utils";
 
-function SectionHeading({ eyebrow, icon: Icon, title, children }: { eyebrow?: string; icon?: LucideIcon; title: string; children?: React.ReactNode }) {
+export function SectionHeading({ eyebrow, icon: Icon, title, children }: { eyebrow?: string; icon?: LucideIcon; title: string; children?: React.ReactNode }) {
   return (
     <div className="mx-auto mb-12 max-w-[720px] text-center">
       {eyebrow && (
@@ -128,7 +128,7 @@ export function Personas() {
 /* ------------------------------------------------------ Session evidence */
 export function SessionEvidence() {
   return (
-    <section className="py-24">
+    <section id="journeys" className="scroll-mt-16 py-24">
       <div className="container-marketing">
         <SectionHeading eyebrow="User journeys" icon={NetworkIcon} title="Understand what works and what doesn&apos;t.">
           Review user journeys, screenshots, task outcomes and the issues that affected each experience.
@@ -145,7 +145,7 @@ export function SessionEvidence() {
 /* --------------------------------------------------------- Session replay */
 export function SessionReplaySection() {
   return (
-    <section className="py-24">
+    <section id="replays" className="scroll-mt-16 py-24">
       <div className="container-marketing">
         <SectionHeading eyebrow="Session replays" icon={ScanEyeIcon} title="See every step, as they saw it.">
           Step through each session with the screenshot, the action taken and the persona&apos;s reasoning at every step.
@@ -164,7 +164,7 @@ const BOARD = (["Low", "Medium", "High"] as const).map((sev) => ({ label: sev, d
 
 export function Findings() {
   return (
-    <section className="py-24">
+    <section id="findings" className="scroll-mt-16 py-24">
       <div className="container-marketing">
         <SectionHeading eyebrow="Usability findings" icon={ClipboardCheckIcon} title="Turn usability findings into improvements.">
           Get prioritised usability findings, supporting evidence and suggested fixes in one shareable report.
@@ -203,7 +203,7 @@ export function AgentReadiness() {
     { icon: ScanTextIcon, t: "Do they get you right?", d: "Whether they describe your product accurately." },
   ];
   return (
-    <section className="py-24">
+    <section id="ai-accessibility" className="scroll-mt-16 py-24">
       <div className="container-marketing grid items-center gap-12 lg:grid-cols-2">
         <div>
           <p className="mb-4 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">AI accessibility</p>

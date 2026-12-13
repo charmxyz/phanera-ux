@@ -9,8 +9,10 @@ const nextConfig: NextConfig = {
     // published security advisory; `next upgrade --agent` uses this policy.
     agentUpgrade: "security",
   },
-  // Blog posts are Markdown read from disk; ship them with the blog routes.
+  // Blog posts are Markdown read from disk; ship them with the blog routes, and with
+  // every marketing route, whose header lists the newest posts.
   outputFileTracingIncludes: {
+    "/**": ["./content/blog/**/*"],
     "/blog": ["./content/blog/**/*"],
     "/blog/*": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],

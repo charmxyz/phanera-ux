@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllPosts } from "@/lib/blog";
+import { blogArt } from "@/lib/art";
+import { ArtTile } from "@/components/landing/art-tile";
 import { formatPostDate } from "./format";
 
 export const metadata: Metadata = {
@@ -28,14 +30,17 @@ export default function BlogIndex() {
           <li key={post.slug}>
             <Link
               href={`/blog/${post.slug}`}
-              className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-foreground/30"
+              className="group flex h-full flex-col rounded-2xl border border-border bg-card p-3 transition-colors hover:border-foreground/30"
             >
+              <ArtTile src={blogArt(post.slug)} className="aspect-[16/9]" />
+              <div className="flex flex-1 flex-col p-3 pt-5">
               <span className="font-mono text-xs text-muted-foreground">
                 {formatPostDate(post.date)} · {post.readingTime} min read
               </span>
               <h2 className="mt-3 text-lg leading-snug font-medium tracking-tight text-balance">{post.title}</h2>
               <p className="mt-2 text-sm text-pretty text-muted-foreground">{post.description}</p>
               <span className="mt-auto pt-4 text-sm font-medium">Read article →</span>
+              </div>
             </Link>
           </li>
         ))}

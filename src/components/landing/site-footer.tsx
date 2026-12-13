@@ -1,32 +1,37 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { CONTACT_EMAIL, GITHUB_URL } from "@/lib/contact";
 import { CurrentYear } from "./current-year";
 import { DotWordmark } from "./dot-wordmark";
+import { FOOTER_COLUMNS } from "./nav-data";
 import { OpenSourceBand } from "./open-source-band";
 
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden">
-      <div className="container-marketing flex flex-col gap-6 pt-14 sm:flex-row sm:items-start sm:justify-between">
-        <div className="grid gap-2">
+      <div className="container-marketing grid gap-10 pt-14 lg:grid-cols-[1fr_2fr]">
+        <div className="grid content-start gap-2">
           <Logo />
           <p className="max-w-xs text-sm text-pretty text-muted-foreground">
             Phanera is AI usability testing: AI personas use your website and show you what to fix.
           </p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" aria-label="Footer">
-          <Link href="/#product" className="hover:text-foreground">Product</Link>
-          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
-          <Link href="/blog" className="hover:text-foreground">Blog</Link>
-          <Link href="/integrations" className="hover:text-foreground">Integrations</Link>
-          <Link href="/docs/api" className="hover:text-foreground">API</Link>
-          <Link href="/self-host" className="hover:text-foreground">Self-hosting</Link>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hover:text-foreground">GitHub</a>
-          <Link href="/login" className="hover:text-foreground">Login</Link>
-          <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
-          <Link href="/terms" className="hover:text-foreground">Terms</Link>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground">Contact</a>
+        <nav className="grid grid-cols-2 gap-8 sm:grid-cols-4" aria-label="Footer">
+          {FOOTER_COLUMNS.map((col) => (
+            <div key={col.title}>
+              <p className="mb-3 text-sm font-medium">{col.title}</p>
+              <ul className="grid gap-2 text-sm text-muted-foreground">
+                {col.items.map((item) => (
+                  <li key={item.href}>
+                    {item.external ? (
+                      <a href={item.href} target="_blank" rel="noreferrer" className="hover:text-foreground">{item.label}</a>
+                    ) : (
+                      <Link href={item.href} className="hover:text-foreground">{item.label}</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
       <OpenSourceBand />

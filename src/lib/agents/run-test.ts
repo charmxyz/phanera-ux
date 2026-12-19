@@ -8,7 +8,11 @@ import { BILLING_COLUMNS, effectivePlan, planLimits } from "@/lib/usage/plans";
 import { refundTestRun } from "@/lib/usage/usage";
 import { STOPPED_SESSION_MSG } from "./stop";
 import { personaBudget, testModeOf } from "@/lib/tests/mode";
-import type { Json, Outcome, TestRow, WebsiteRow } from "@/types/database";
+import type { Json, Outcome, PersonaRow, SessionRow, TestRow, WebsiteRow } from "@/types/database";
+
+/** How long a freshly claimed test waits for its persona sessions to be saved. */
+const SESSIONS_WAIT_MS = 15_000;
+const SESSIONS_POLL_MS = 1_000;
 
 // Personas run in parallel inside one browser; lower this on small machines (~500 MB each).
 const MAX_CONCURRENT_PERSONAS = Math.max(1, Math.min(10, Number(process.env.PERSONA_CONCURRENCY) || 3));
@@ -41,13 +45,32 @@ async function runTestInner(testId: string) {
   if (!test) throw new Error(`Test ${testId} not found`);
   if (!["queued", "running"].includes(test.status)) return; // idempotent on retries
 
-  const [{ data: website }, { data: personas }, { data: sessions }, { data: profile }] = await Promise.all([
+  const [{ data: website }, { data: profile }] = await Promise.all([
     db.from("websites").select("*").eq("id", test.website_id).single(),
-    db.from("personas").select("*").eq("test_id", testId),
-    db.from("sessions").select("*").eq("test_id", testId),
     db.from("profiles").select(BILLING_COLUMNS).eq("id", test.user_id).single(),
   ]);
+  // The test row is saved (as "queued") a moment before its personas and sessions, so the
+  // worker can claim it in between. Wait for them instead of running a test with no personas.
+  let personas: PersonaRow[] | null = null;
+  let sessions: SessionRow[] | null = null;
+  for (let waited = 0; ; waited += SESSIONS_POLL_MS) {
+    const [p, s] = await Promise.all([
+      db.from("personas").select("*").eq("test_id", testId),
+      db.from("sessions").select("*").eq("test_id", testId),
+    ]);
+    personas = p.data;
+    sessions = s.data;
+    const ready = personas?.length && sessions?.length && sessions.length >= personas.length;
+    if (ready || waited >= SESSIONS_WAIT_MS) break;
+    await new Promise((r) => setTimeout(r, SESSIONS_POLL_MS));
+  }
   if (!website || !personas || !sessions) throw new Error("Test data incomplete");
+  if (!sessions.length) {
+    const error = "This test didn't start properly, so it wasn't counted against your usage. Wait a minute and run it again.";
+    await db.from("tests").update({ status: "failed", error, completed_at: new Date().toISOString() }).eq("id", testId).in("status", ["queued", "running"]);
+    await refundTestRun(test.user_id, testId);
+    return;
+  }
   const limits = planLimits(effectivePlan(profile));
   const cfg = (test.configuration ?? {}) as { startUrl?: string };
   const mode = testModeOf(test.configuration);
@@ -167,7 +190,7 @@ async function runTestInner(testId: string) {
   if (usable.length === 0) {
     const error = stopped()
       ? "Stopped before any persona took an action. This run wasn't counted against your usage."
-      : "No persona session completed successfully.";
+      : "None of the personas could finish, so there's no report. This run wasn't counted against your usage. Wait a few minutes and run it again.";
     await setTest({ status: "failed", error, completed_at: new Date().toISOString() });
     await refundTestRun(test.user_id, testId);
     return;

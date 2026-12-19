@@ -31,6 +31,7 @@ const BLOG_ART: Record<string, SculptureName> = {
   "usability-testing-template": "mobius",
   "user-research-methods": "coral",
   "website-credibility-checklist": "cactus",
+  "website-launch-checklist": "rocket",
   "website-usability-testing": "wave",
   "what-is-a-user-persona": "conifer",
   "what-is-an-ai-persona": "acorn",

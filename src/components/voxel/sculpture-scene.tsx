@@ -93,6 +93,7 @@ const VIEW: Partial<Record<SculptureName, View>> = {
   acorn: { elevation: 0.3, yaw: 0, spin: 0.06 },
   conifer: { elevation: 0.15, yaw: 0, spin: 0.06 },
   balloon: { elevation: 0.15, yaw: 0, spin: 0.06 },
+  rocket: { elevation: 0.15, yaw: 0, spin: 0.06 },
 };
 
 const ASSEMBLE = 3.2;

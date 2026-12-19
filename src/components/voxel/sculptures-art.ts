@@ -494,7 +494,39 @@ function lens(g: Grid) {
   for (const [at, r] of cubes) blob(g, at, [r, r, r], m(0.05), { p: 10, rotY: 0.35 });
 }
 
+/** A rocket lifting off: ogive body, porthole, three fins and an exhaust plume (launch checklist). */
+function rocket(g: Grid) {
+  const R = 0.42;
+  const r = (t: number) => (t < 0.58 ? R * (t < 0.04 ? 0.9 + 2.5 * t : 1) : R * Math.sqrt(Math.max(0, 1 - ((t - 0.58) / 0.42) ** 2)));
+  sweep(g, (t) => [0, lerp(-0.95, 1.6, t), 0], r, { mark: (t) => m(0.3 + 0.6 * t) });
+  // Porthole: a rim and the glass, facing the viewer.
+  sweep(g, (t) => [0.17 * Math.cos(t), 0.5 + 0.17 * Math.sin(t), R + 0.02], () => 0.05, { t0: 0, t1: TAU, mark: () => m(1) });
+  blob(g, [0, 0.5, R - 0.03], [0.12, 0.12, 0.07], m(0.85));
+  // Three fins, swept back at the base.
+  for (let k = 0; k < 3; k++) {
+    const a = Math.PI / 2 + (k * TAU) / 3;
+    g.box([-1.2, -1.25, -1.2], [1.2, -0.2, 1.2], (p, i, j, kk) => {
+      const d = p[0] * Math.cos(a) + p[2] * Math.sin(a); // out from the body
+      const w = -p[0] * Math.sin(a) + p[2] * Math.cos(a); // across the fin
+      if (Math.abs(w) > 0.05 || d < R * 0.6) return;
+      const out = d - R;
+      const top = -0.25 - 1.1 * out, bottom = -1.15 + 0.3 * out;
+      if (out > 0.5 || p[1] > top || p[1] < bottom) return;
+      g.set(i, j, kk, m(0.25 + 0.1 * out));
+    });
+  }
+  // Nozzle and plume.
+  sweep(g, (t) => [0, lerp(-0.95, -1.18, t), 0], (t) => lerp(0.2, 0.28, t), { mark: () => m(0.15) });
+  const rnd = mulberry32(7);
+  blob(g, [0, -1.42, 0], [0.3, 0.2, 0.3], m(0.05));
+  for (let k = 0; k < 7; k++) {
+    const th = k * GOLDEN * 3, d = 0.18 + 0.22 * rnd();
+    const s = 0.1 + 0.1 * rnd();
+    blob(g, [d * Math.cos(th), -1.55 - 0.12 * rnd(), d * Math.sin(th)], [s, s * 0.8, s], m(0));
+  }
+}
+
 export const ART_BUILDERS = {
   cinquefoil, borromean, mobius, helix, slinky, tower, scallop, succulent, pinecone, mushroom, cactus, coral, fern,
-  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens,
+  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens, rocket,
 };

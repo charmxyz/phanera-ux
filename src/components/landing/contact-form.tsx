@@ -30,7 +30,7 @@ export function ContactForm() {
         e.preventDefault();
         setError(null);
         if (!consent) {
-          setError("Please agree to be contacted so we can reply.");
+          setError("Please tick the box to agree before sending.");
           return;
         }
         startTransition(async () => {
@@ -65,18 +65,19 @@ export function ContactForm() {
           value={message} onChange={(e) => setMessage(e.target.value)}
         />
       </div>
-      <div className="flex items-center gap-2.5">
-        <Checkbox id="contact-consent" checked={consent} onCheckedChange={(v) => setConsent(v)} />
-        <Label htmlFor="contact-consent" className="font-normal">I agree to be contacted</Label>
+      <div className="flex items-start gap-2.5">
+        <Checkbox id="contact-consent" className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(v)} />
+        <Label htmlFor="contact-consent" className="block leading-normal font-normal text-muted-foreground">
+          I agree to be contacted by the Phanera team, and I agree to the{" "}
+          <Link href="/terms" target="_blank" className="text-foreground underline underline-offset-4">Terms</Link> and{" "}
+          <Link href="/privacy" target="_blank" className="text-foreground underline underline-offset-4">Privacy Policy</Link>.
+        </Label>
       </div>
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-      <Button type="submit" size="lg" className="h-10 justify-self-start" disabled={pending}>
+      <Button type="submit" size="lg" className="h-10 w-full" disabled={pending}>
         {pending && <Loader2Icon className="animate-spin" />}
         Send message
       </Button>
-      <p className="text-xs text-muted-foreground">
-        See our <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">Privacy Policy</Link>.
-      </p>
     </form>
   );
 }

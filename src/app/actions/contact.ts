@@ -9,7 +9,7 @@ const ContactInput = z.object({
   fullName: z.string().trim().min(1, "Enter your full name.").max(120, "Keep your name under 120 characters."),
   email: z.string().trim().toLowerCase().max(254, "Enter a valid email address.").email("Enter a valid email address."),
   message: z.string().trim().min(1, "Enter a message.").max(5000, "Keep your message under 5,000 characters."),
-  consent: z.literal(true, "Please agree to be contacted so we can reply."),
+  consent: z.literal(true, "Please tick the box to agree before sending."),
 });
 
 export type ContactResult = { ok: true } | { ok: false; error: string };

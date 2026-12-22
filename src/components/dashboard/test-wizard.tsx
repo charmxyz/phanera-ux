@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AntAvatar } from "@/components/ants/pixel-ant";
 import { PersonaEditor } from "@/components/personas/persona-editor";
 import { createTest, generateExtraPersona, regeneratePersonas } from "@/app/actions/dashboard";
+import { CustomInstructionsField, StartupBadge, type CustomDraft } from "@/components/dashboard/custom-instructions";
 import type { Persona } from "@/lib/claude/schemas";
 import { EXPLORE_MAX_ACTIONS, TEST_CREDITS, type TestMode } from "@/lib/tests/mode";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
   const [customGoal, setCustomGoal] = useState("");
   const [items, setItems] = useState<Item[]>(() => toItems(suggestedPersonas, limits.personasPerTest));
   const [editing, setEditing] = useState<{ key: string | null; persona: Persona | null } | null>(null);
+  const [custom, setCustom] = useState<CustomDraft>({ on: false, text: "", confirmed: false });
   const [regenPending, startRegen] = useTransition();
   const [startPending, startStart] = useTransition();
 
@@ -49,7 +51,10 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
   const overLimit = selected.length > limits.personasPerTest;
   const outOfUsage = usage.remaining <= 0;
   const notEnoughCredits = !outOfUsage && usage.remaining < credits;
-  const canStart = (exploring || goal.length >= 5) && selected.length > 0 && !overLimit && !outOfUsage && !notEnoughCredits;
+  const customLocked = limits.planLabel === "Free";
+  const useCustom = custom.on && !customLocked;
+  const customReady = !useCustom || (custom.text.trim().length >= 5 && custom.confirmed);
+  const canStart = customReady && (exploring || goal.length >= 5) && selected.length > 0 && !overLimit && !outOfUsage && !notEnoughCredits;
 
   const regenerate = () =>
     startRegen(async () => {
@@ -60,10 +65,11 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
 
   const start = () =>
     startStart(async () => {
+      const extra = useCustom ? { custom: { text: custom.text, confirmed: true as const } } : {};
       const res = await createTest(
         exploring
-          ? { mode: "explore", websiteId: website.id, personas: selected.map((s) => s.persona) }
-          : { mode: "goal", websiteId: website.id, goal, personas: selected.map((s) => s.persona) },
+          ? { mode: "explore", websiteId: website.id, personas: selected.map((s) => s.persona), ...extra }
+          : { mode: "goal", websiteId: website.id, goal, personas: selected.map((s) => s.persona), ...extra },
       );
       if (res.ok) router.push(`/dashboard/tests/${res.testId}`);
       else toast.error(res.error);
@@ -204,11 +210,17 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
       </Step>
 
       {/* Step 4 */}
-      <Step n={4} title="Review">
+      <Step n={4} title="Custom instructions" description="Give personas a login, form details or exact steps to follow." action={<StartupBadge />}>
+        <CustomInstructionsField value={custom} onChange={setCustom} domain={website.domain} locked={customLocked} />
+      </Step>
+
+      {/* Step 5 */}
+      <Step n={5} title="Review">
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <Row label="Website"><span className="font-mono">{website.domain}</span></Row>
           <Row label="Goal">{exploring ? "Let agent explore" : goal || <span className="text-muted-foreground">Not set</span>}</Row>
           <Row label="Personas">{selected.length} selected</Row>
+          {!customLocked && <Row label="Custom instructions">{useCustom ? "On" : "Off"}</Row>}
           <Row label="Limits per persona">
             {exploring ? Math.min(limits.maxActionsPerPersona, EXPLORE_MAX_ACTIONS) : limits.maxActionsPerPersona} actions · {limits.maxDurationMin} min
           </Row>
@@ -220,7 +232,7 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
         <Alert className="mt-4">
           <ShieldCheckIcon />
           <AlertDescription>
-            Agents browse in isolated sandboxes, stay on <span className="font-mono">{website.domain}</span>, never make purchases, never submit forms that change data, and stop at CAPTCHAs or login walls.
+            Agents browse in isolated sandboxes, stay on <span className="font-mono">{website.domain}</span> and never pay for anything.{useCustom && " They'll submit the forms your instructions call for."}
           </AlertDescription>
         </Alert>
         {notEnoughCredits && (
@@ -242,7 +254,8 @@ export function TestWizard({ website, suggestedGoals, suggestedPersonas, limits,
             </AlertDescription>
           </Alert>
         )}
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex items-center justify-end gap-4">
+          {!customReady && <p className="text-sm text-muted-foreground">Finish step 4, or turn it off.</p>}
           <Button size="lg" className="h-10 px-5" disabled={!canStart || startPending} onClick={start}>
             {startPending && <Loader2Icon className="animate-spin" />} Start test
           </Button>

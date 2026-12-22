@@ -211,7 +211,7 @@ export default function Page() {
               <tr>
                 <td><code>url</code></td>
                 <td>string</td>
-                <td>Required. A public website. Localhost, private networks and logged-in pages aren&apos;t supported.</td>
+                <td>Required. A public website. Localhost and private networks aren&apos;t supported. Pages behind a login need custom instructions, which are only in the dashboard.</td>
               </tr>
               <tr>
                 <td><code>rescan</code></td>

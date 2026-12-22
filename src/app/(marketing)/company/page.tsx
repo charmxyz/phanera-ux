@@ -16,7 +16,7 @@ const PRINCIPLES = [
   { t: "Evidence over opinion", d: "Every finding comes with the steps and screenshots behind it, so the debate is about what happened, not who's most senior." },
   { t: "Honest about limits", d: "AI personas complement research with real people. They don't replace it, and we say so." },
   { t: "Open by default", d: "The code is MIT-licensed on GitHub. Self-host it with your own API key and pay nothing for the app." },
-  { t: "Careful with your site", d: "Personas never buy anything or submit forms that change data. They look, click and read." },
+  { t: "Careful with your site", d: "Personas never pay for anything, and only log in or submit forms when you tell them to." },
 ];
 
 export default function CompanyPage() {

@@ -8,7 +8,8 @@ import { browserAgentPrompt } from "@/lib/claude/prompts";
 import { AgentStepSchema, type Persona } from "@/lib/claude/schemas";
 import { isSameSite } from "@/lib/validation/url";
 import { assertPublicUrl, isInternalHostname, isPrivateAddress } from "@/lib/validation/network";
-import { isFinalAction, isHarmlessPost, readFormPost } from "@/lib/agents/click-safety";
+import { isDestructiveUrl, isFinalAction, judgeForm, MAX_SUBMISSIONS, readField, readForm } from "@/lib/agents/click-safety";
+import { fillPlaceholders, redactor, type CustomInstructions } from "@/lib/agents/custom-instructions";
 import { env } from "@/lib/env";
 import type { TestMode } from "@/lib/tests/mode";
 
@@ -23,6 +24,8 @@ export type AgentRunConfig = {
   maxActions: number;
   maxDurationMs: number;
   screenshots: "key" | "all";
+  /** The owner's own instructions and form details; also what allows personas to send forms. */
+  custom?: CustomInstructions | null;
   /** Aborted when the user stops the test. */
   signal?: AbortSignal;
 };
@@ -83,7 +86,7 @@ export async function snapshot(page: Page): Promise<{ elements: Element[]; text:
       const imageName = Array.from(el.querySelectorAll("img[alt], [role=img][aria-label], svg title"))
         .map((n) => n.getAttribute("alt") || n.getAttribute("aria-label") || n.textContent || "")
         .join(" ");
-      const text = (el.getAttribute("aria-label") || labelledBy || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el as HTMLInputElement).value || "")
+      const text = (el.getAttribute("aria-label") || labelledBy || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el.getAttribute("type") === "password" ? "" : (el as HTMLInputElement).value) || "")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 80);
@@ -175,7 +178,7 @@ const coveredBy = (loc: Locator) =>
  * the href come last. Only if all fail is it reported, and as a tooling problem.
  * Also notes when a click "worked" but nothing on the page changed: a real UX signal.
  */
-export async function robustClick(page: Page, el: Element, allowedDomain: string, guard: Guard = { allowPost: null, blocked: null }): Promise<{ note: string | null }> {
+export async function robustClick(page: Page, el: Element, allowedDomain: string, guard: Guard = newGuard()): Promise<{ note: string | null }> {
   // Links to other sites can't be followed (the test is locked to one site) and new tabs aren't
   // watched, so both used to look like "nothing changed" and got reported as dead links.
   if (el.href && /^https?:/.test(el.href)) {
@@ -189,13 +192,26 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   }
   const loc = await resolve(page, el);
   if (!loc) throw new Error(`${TOOLING_PREFIX} the element "${el.text}" could not be found again (the page re-rendered). This is not evidence of a website problem.`);
-  if (!el.href && isFinalAction(el.text)) {
+  if (guard.forms && el.href && isDestructiveUrl(el.href)) return { note: blockedNote({ kind: "form" }, allowedDomain) };
+  if (!el.href && isFinalAction(el.text, guard.forms)) {
     return { note: `${TOOLING_PREFIX} "${el.text}" completes a real order or deletes something, so the test stopped here on purpose without pressing it. The control is not broken.` };
   }
   const startUrl = page.url();
-  const post = await readFormPost(loc);
   guard.blocked = null;
-  guard.allowPost = post && isHarmlessPost(post) ? withoutHash(post.action) : null;
+  guard.allowPost = null;
+  let verdict: ReturnType<typeof judgeForm>;
+  let form: Awaited<ReturnType<typeof readForm>> = null;
+  try {
+    form = await readForm(loc);
+    verdict = judgeForm(form, guard.forms);
+  } catch {
+    verdict = el.href ? "ok" : "hold"; // can't tell what it would send
+  }
+  if (verdict === "hold") return { note: blockedNote({ kind: "form" }, allowedDomain) };
+  if (guard.forms && (verdict === "post" || verdict === "send") && ++guard.submissions > MAX_SUBMISSIONS) {
+    return { note: `${TOOLING_PREFIX} this persona already sent ${MAX_SUBMISSIONS} forms, the most one persona may send in a test. The control is not broken.` };
+  }
+  if (verdict === "post") guard.allowPost = withoutHash(form!.action);
   // Listen before clicking: the form's page can take a while to come back.
   const posted = guard.allowPost ? page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame(), timeout: 15_000 }).catch(() => null) : null;
   await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
@@ -274,7 +290,12 @@ export type Guard = {
   /** Address one harmless form may post to; used up by the first post. */
   allowPost: string | null;
   blocked: { kind: "offsite"; host: string } | { kind: "form" } | null;
+  /** True when the owner's instructions allow sending forms. */
+  forms: boolean;
+  submissions: number;
 };
+
+export const newGuard = (): Guard => ({ allowPost: null, blocked: null, forms: false, submissions: 0 });
 
 const withoutHash = (url: string) => url.split("#")[0];
 
@@ -285,7 +306,7 @@ const blockedNote = (b: NonNullable<Guard["blocked"]>, domain: string) =>
     : `${TOOLING_PREFIX} this submits a form that could change data on the site, so the test held it back on purpose. The control is not broken; what happens after it was not tested.`;
 
 export async function guardContext(context: BrowserContext, domain: string): Promise<Guard> {
-  const guard: Guard = { allowPost: null, blocked: null };
+  const guard = newGuard();
   // An error thrown in a route handler escapes Playwright and crashes the whole worker
   // process (every test running in it), so this handler must never throw.
   await context.route("**/*", async (route) => {
@@ -377,6 +398,12 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
     serviceWorkers: "block",
   });
   const guard = await guardContext(context, cfg.allowedDomain);
+  const fields = cfg.custom?.fields ?? [];
+  const secrets = fields.filter((f) => f.secret).map((f) => f.value);
+  guard.forms = Boolean(cfg.custom);
+  /** Everything saved, logged or shown to the model goes through this, in case the site echoes a password. */
+  const redact = redactor(fields);
+  let typedSecret = false;
   const page = await context.newPage();
   page.on("dialog", (d) => d.dismiss().catch(() => {}));
   // Last line of defence: if the session overruns its budget (or the user stops the test),
@@ -389,7 +416,24 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
   const watchdog = setTimeout(() => kill("time"), cfg.maxDurationMs + 60_000);
   const onAbort = () => kill("stopped");
   cfg.signal?.addEventListener("abort", onAbort, { once: true });
-  const shoot = () => within(page.screenshot({ type: "jpeg", quality: 60, timeout: LIMIT.screenshot }), LIMIT.screenshot + 2000, "Screenshot").catch(() => null);
+  const shoot = async () => {
+    // "Show password" turns the box into plain text, and a site can print the password: cover both.
+    if (typedSecret) {
+      const marked = await page
+        .evaluate((values) => {
+          for (const i of Array.from(document.querySelectorAll<HTMLInputElement>("input, textarea")))
+            i.toggleAttribute("data-phanera-secret", i.type !== "password" && values.some((v) => i.value.includes(v)));
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let t = walker.nextNode(); t; t = walker.nextNode())
+            if (values.some((v) => t!.nodeValue!.includes(v))) t.parentElement?.setAttribute("data-phanera-secret", "");
+          return true;
+        }, secrets)
+        .catch(() => false);
+      if (!marked) return null;
+    }
+    return takeShot();
+  };
+  const takeShot = () => within(page.screenshot({ type: "jpeg", quality: 60, timeout: LIMIT.screenshot, mask: [page.locator("[data-phanera-secret]")], maskColor: "#888888" }), LIMIT.screenshot + 2000, "Screenshot").catch(() => null);
 
   const steps: RecordedStep[] = [];
   const screenshots: AgentRunResult["screenshots"] = [];
@@ -397,7 +441,9 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
   let finalReport: string | null = null;
   let lastUrl = "";
 
-  const record = async (s: Omit<RecordedStep, "screenshotPath">, jpeg: Buffer | null, forceShot = false) => {
+  const record = async (raw: Omit<RecordedStep, "screenshotPath">, jpeg: Buffer | null, forceShot = false) => {
+    const clean = (v: string | null | undefined) => (v ? redact(v) : v ?? null);
+    const s = { ...raw, target: clean(raw.target), url: redact(raw.url), result: redact(raw.result), reasoning: clean(raw.reasoning), observation: clean(raw.observation), error: clean(raw.error) };
     let screenshotPath: string | null = null;
     const keyStep = s.step === 0 || s.url !== lastUrl || s.error || forceShot;
     if (jpeg && (cfg.screenshots === "all" || keyStep)) {
@@ -437,7 +483,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
   };
 
   const setActivity = (current_activity: string, action_count: number) =>
-    db.from("sessions").update({ current_activity, action_count }).eq("id", cfg.sessionId);
+    db.from("sessions").update({ current_activity: redact(current_activity), action_count }).eq("id", cfg.sessionId);
 
   try {
     await assertPublicUrl(cfg.startUrl);
@@ -468,6 +514,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       mode: cfg.mode,
       allowedDomain: cfg.allowedDomain,
       maxActions: cfg.maxActions,
+      custom: cfg.custom ? { instructions: cfg.custom.instructions, fields: cfg.custom.fields.map((f) => ({ name: f.name, value: f.secret ? null : f.value })) } : null,
     });
 
     for (let i = 1; i <= cfg.maxActions; i++) {
@@ -491,12 +538,12 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       if (shot) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: shot.toString("base64") } });
       content.push({
         type: "text",
-        text: [
+        text: redact([
           `Action ${i} of ${cfg.maxActions}. Current URL: ${page.url()}  Title: ${snap.title}`,
           history.length ? `Your previous actions:\n${history.join("\n")}` : "This is your first action.",
           `<website_content>\nVisible text (truncated): ${snap.text}\n\nInteractive elements:\n${describeElements(snap.elements)}\n</website_content>`,
           "Choose your next action.",
-        ].join("\n\n"),
+        ].join("\n\n")),
       });
 
       const decision = await generateStructured({
@@ -516,7 +563,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
 
       if (decision.action === "finish" || decision.action === "give_up") {
         ending = decision.action === "finish" ? "finished" : "gave_up";
-        finalReport = decision.final_report ?? decision.reasoning;
+        finalReport = redact(decision.final_report ?? decision.reasoning);
         await recordSafely({ step: i, action: decision.action, target: null, url: page.url(), result: finalReport ?? "", reasoning: decision.reasoning, observation: decision.observation, error: null }, shot, true);
         break;
       }
@@ -548,7 +595,16 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
           }
           case "type": {
             const locator = await locate();
-            await locator.fill((decision.value ?? "").slice(0, 200), { timeout: 6000 });
+            const field = await readField(locator);
+            if (field.card) throw new Error(`${TOOLING_PREFIX} payment details are never typed. This is not evidence of a website problem.`);
+            const { value, secret, unknown } = fillPlaceholders((decision.value ?? "").slice(0, 200), fields);
+            if (unknown) throw new Error(`${TOOLING_PREFIX} there is no detail called {{${unknown}}}. This is not evidence of a website problem.`);
+            // A page could ask for the password in a comment or search box; it only ever goes in a password box here.
+            if (secret && !(field.password && page.url().startsWith("https:") && isSameSite(page.url(), cfg.allowedDomain))) {
+              throw new Error(`${TOOLING_PREFIX} passwords are only typed into password boxes on ${cfg.allowedDomain}. This is not evidence of a website problem.`);
+            }
+            typedSecret ||= secret;
+            await locator.fill(value, { timeout: 6000 });
             break;
           }
           case "select": {
@@ -568,6 +624,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
           case "navigate": {
             const target = new URL(decision.value ?? "", page.url()).toString();
             if (!isSameSite(target, cfg.allowedDomain)) throw new Error("Blocked: navigation outside the allowed domain");
+            if (guard.forms && isDestructiveUrl(target)) throw new Error(`${TOOLING_PREFIX} addresses that delete or pay for something are never opened directly. This is not evidence of a website problem.`);
             await page.goto(target, { waitUntil: "domcontentloaded", timeout: 20_000 });
             break;
           }
@@ -595,7 +652,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       finalReport = "Stopped by the user.";
     } else {
       ending = killed === "time" ? "time_limit" : "error";
-      finalReport = killed === "time" ? "The session ran out of time while the browser was unresponsive." : e instanceof Error ? e.message : "Agent crashed";
+      finalReport = killed === "time" ? "The session ran out of time while the browser was unresponsive." : e instanceof Error ? redact(e.message) : "Agent crashed";
       const shot = killed ? null : await shoot();
       await recordSafely({ step: steps.length, action: "error", target: null, url: page.url(), result: "error", reasoning: null, error: finalReport }, shot, true).catch(() => {});
     }

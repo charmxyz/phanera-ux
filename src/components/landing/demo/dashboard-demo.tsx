@@ -542,7 +542,7 @@ function SceneWizard({ t }: { t: number }) {
         <Alert className="mt-4">
           <ShieldCheckIcon />
           <AlertDescription>
-            Agents browse in isolated sandboxes, stay on <span className="font-mono">{DOMAIN}</span>, never make purchases, never submit forms that change data, and stop at CAPTCHAs or login walls.
+            Agents browse in isolated sandboxes, stay on <span className="font-mono">{DOMAIN}</span> and never pay for anything.
           </AlertDescription>
         </Alert>
         <div className="mt-6 flex justify-end">

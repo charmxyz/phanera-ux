@@ -7,6 +7,8 @@ import { PersonaSchema, type Persona, type SessionEvaluation } from "@/lib/claud
 import { BILLING_COLUMNS, effectivePlan, planLimits } from "@/lib/usage/plans";
 import { refundTestRun } from "@/lib/usage/usage";
 import { STOPPED_SESSION_MSG } from "./stop";
+import { openCustom, type CustomInstructions } from "./custom-instructions";
+import type { StoredCustom } from "@/lib/tests/custom";
 import { personaBudget, testModeOf } from "@/lib/tests/mode";
 import type { Json, Outcome, PersonaRow, SessionRow, TestRow, WebsiteRow } from "@/types/database";
 
@@ -31,6 +33,25 @@ export async function withHeartbeat<T>(testId: string, job: () => Promise<T>): P
   } finally {
     clearInterval(beat);
   }
+}
+
+/** Removes a test's encrypted custom instructions, keeping only the fact that it had some. */
+async function wipeCustom(testId: string, configuration: Json) {
+  const db = createAdminClient();
+  const { error } = await db.from("tests").update({ configuration: { ...(configuration as Record<string, Json>), custom: { used: true } } }).eq("id", testId);
+  if (error) throw new Error(`could not remove custom instructions: ${error.message}`);
+}
+
+/** Sweeps up instructions left on tests that ended without ever starting (stopped while queued). */
+export async function wipeFinishedCustom() {
+  const db = createAdminClient();
+  const { data } = await db
+    .from("tests")
+    .select("id, configuration")
+    .in("status", ["complete", "partial", "failed"])
+    .not("configuration->custom->>data", "is", null)
+    .limit(100);
+  for (const t of data ?? []) await wipeCustom(t.id, t.configuration);
 }
 
 /** Executes a full persona test in a background worker, never in a request. */
@@ -72,9 +93,28 @@ async function runTestInner(testId: string) {
     return;
   }
   const limits = planLimits(effectivePlan(profile));
-  const cfg = (test.configuration ?? {}) as { startUrl?: string };
+  const cfg = (test.configuration ?? {}) as { startUrl?: string; custom?: StoredCustom };
   const mode = testModeOf(test.configuration);
   const { maxActions, maxDurationMs } = personaBudget(mode, limits);
+
+  // Custom instructions live in memory from here on: a test is never restarted from scratch,
+  // so the encrypted copy (which may hold a password) can go before the first persona runs.
+  let custom: CustomInstructions | null = null;
+  if (cfg.custom) {
+    try {
+      if (effectivePlan(profile) !== "startup") throw new Error("not on Startup");
+      custom = openCustom(cfg.custom.data ?? "", test.user_id);
+      await wipeCustom(testId, test.configuration);
+    } catch (e) {
+      console.error(`[test ${testId}] custom instructions unavailable:`, e instanceof Error ? e.message : e);
+      const error = "Your custom instructions couldn't be loaded, so this test didn't run and wasn't counted against your usage. Please create it again.";
+      await wipeCustom(testId, test.configuration).catch(() => {});
+      await db.from("sessions").update({ status: "failed", error, current_activity: null }).eq("test_id", testId).in("status", ["queued", "running"]);
+      await db.from("tests").update({ status: "failed", error, completed_at: new Date().toISOString() }).eq("id", testId).in("status", ["queued", "running"]);
+      await refundTestRun(test.user_id, testId);
+      return;
+    }
+  }
 
   await db.from("tests").update({ status: "running", started_at: new Date().toISOString(), heartbeat_at: new Date().toISOString(), error: null }).eq("id", testId);
 
@@ -126,6 +166,7 @@ async function runTestInner(testId: string) {
             maxActions,
             maxDurationMs,
             screenshots: limits.screenshots,
+            custom,
             signal: stop.signal,
           }),
             new Promise<never>((_, reject) => {
@@ -143,7 +184,7 @@ async function runTestInner(testId: string) {
             continue;
           }
           await db.from("sessions").update({ current_activity: "Evaluating session" }).eq("id", session.id);
-          evaluation = await evaluateSession({ persona, testGoal: test.goal, mode, websiteSummary: website.summary, run });
+          evaluation = await evaluateSession({ persona, testGoal: test.goal, mode, websiteSummary: website.summary, run, customInstructions: custom?.instructions });
 
           const environmentFailure = run.ending === "error" && run.steps.length <= 1;
           await db
@@ -202,13 +243,14 @@ async function runTestInner(testId: string) {
     usable,
     total: results.length,
     note: stopped() ? "Stopped early. This report covers the steps recorded before the stop." : null,
+    customInstructions: custom?.instructions,
   });
 }
 
 export type UsableSession = { persona: Persona; personaName: string; run: AgentRunResult; evaluation: SessionEvaluation };
 
 /** Synthesises findings from evaluated sessions and completes the test. */
-export async function writeReport(input: { test: TestRow; website: WebsiteRow; usable: UsableSession[]; total: number; note: string | null }) {
+export async function writeReport(input: { test: TestRow; website: WebsiteRow; usable: UsableSession[]; total: number; note: string | null; customInstructions?: string | null }) {
   const { test, website, usable, total, note } = input;
   const db = createAdminClient();
   const testId = test.id;
@@ -225,6 +267,7 @@ export async function writeReport(input: { test: TestRow; website: WebsiteRow; u
       mode,
       websiteSummary: website.summary,
       measuredReadiness: measured,
+      customInstructions: input.customInstructions,
       sessions: usable.map((r) => ({ persona: r.persona, ending: r.run.ending, evaluation: r.evaluation, steps: r.run.steps })),
     });
 

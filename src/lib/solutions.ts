@@ -26,8 +26,8 @@ export type Solution = {
   related: string[];
 };
 
-const NO_ORDERS = "No. AI personas never buy anything or submit forms that change data. On a checkout they stop at the payment step.";
-const PUBLIC_ONLY = "Any public URL works, including preview deployments. Logged-in pages, localhost and private networks aren't supported.";
+const NO_ORDERS = "No. On a checkout, personas stop at the payment step.";
+const PUBLIC_ONLY = "Any public URL works, including preview deployments. Pages behind a login need custom instructions (Startup plan). Localhost and private networks aren't supported.";
 
 export const SOLUTIONS: Solution[] = [
   /* ------------------------------------------------------------ use cases */
@@ -495,7 +495,7 @@ export const SOLUTIONS: Solution[] = [
       { icon: "personas", title: "Cautious customers", body: "First-timers, skeptics and people who read every line." },
       { icon: "ai", title: "AI assistants", body: "Check an assistant quotes your rates and products correctly." },
       { icon: "server", title: "Self-hosting", body: "Open source under MIT. Run it inside your own infrastructure." },
-      { icon: "shield", title: "Read-only by design", body: "Personas never submit applications or forms that change data." },
+      { icon: "shield", title: "You decide what gets sent", body: "Personas only submit forms when you tell them to." },
       { icon: "report", title: "Evidence for every finding", body: "Screenshots and steps your compliance and product teams can review." },
     ],
     tasks: {
@@ -510,7 +510,7 @@ export const SOLUTIONS: Solution[] = [
       ],
     },
     faqs: [
-      ["Will personas start applications?", "No. AI personas never submit forms that change data. They stop before anything is sent."],
+      ["Will personas start applications?", "Not unless you tell them to with custom instructions. Use a test environment if you do."],
       ["Can we run it inside our own environment?", "Yes. Phanera is open source under MIT. Self-host it on your own servers with your own Claude API key."],
       ["Is it a compliance tool?", "No. It tests clarity and usability. It doesn't check regulatory requirements."],
     ],

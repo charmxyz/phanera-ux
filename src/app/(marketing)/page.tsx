@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Hero, HowItWorks, Personas, SessionEvidence, SessionReplaySection, Findings, AgentReadiness, Pricing, FAQ, FAQS, FinalCTA } from "@/components/landing/sections";
+import { Hero, HowItWorks, Personas, SessionEvidence, CustomInstructions, SessionReplaySection, Findings, AgentReadiness, Pricing, FAQ, FAQS, FinalCTA } from "@/components/landing/sections";
 import { CookieBanner } from "@/components/landing/cookie-banner";
 import { SITE_URL } from "@/lib/blog";
 import { CONTACT_EMAIL, GITHUB_URL } from "@/lib/contact";
@@ -60,6 +60,7 @@ export default function HomePage() {
       <Hero />
       <Personas />
       <HowItWorks />
+      <CustomInstructions />
       <SessionEvidence />
       <SessionReplaySection />
       <Findings />

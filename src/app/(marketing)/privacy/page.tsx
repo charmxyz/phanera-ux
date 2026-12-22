@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "12 December 2026";
+const UPDATED = "22 December 2026";
 
 export default function Page() {
   return (
@@ -31,6 +31,12 @@ export default function Page() {
         <ul>
           <li><strong>Account details:</strong> your email address, and your name if you provide one.</li>
           <li><strong>Test inputs:</strong> the website URLs you submit, plus any tasks, personas, goals and notes you write or edit.</li>
+          <li>
+            <strong>Custom instructions:</strong> if you use them, the steps, logins and form details you write. We send
+            the text to our AI provider once to separate the details from the steps. Then we store it encrypted and delete
+            it when the test starts. Passwords are not shown to the AI personas or in reports. Other details you give, such
+            as a username, can appear in screenshots and reports.
+          </li>
           <li><strong>API keys:</strong> the name you give each key. We store only a one-way hash of the key itself, so we cannot read it back.</li>
           <li><strong>Messages:</strong> anything you send us by email.</li>
         </ul>
@@ -180,6 +186,7 @@ export default function Page() {
         <ul>
           <li>Account and test data: while your account is active.</li>
           <li>After you ask us to delete your account: we delete your personal data and test results within 30 days.</li>
+          <li>Custom instructions: until the test starts, or shortly after it is stopped.</li>
           <li>Server logs: a short time, usually days, kept by our hosting providers.</li>
           <li>API request records: 90 days.</li>
           <li>Analytics data: up to 14 months.</li>

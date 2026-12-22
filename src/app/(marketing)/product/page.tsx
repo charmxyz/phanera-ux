@@ -4,7 +4,7 @@ import { ArrowRightIcon, CodeXmlIcon, ServerIcon, SquareKanbanIcon } from "lucid
 import { VoxelSculpture } from "@/components/voxel/voxel-sculpture";
 import { ExploreForm } from "@/components/landing/explore-form";
 import {
-  AgentReadiness, FAQ, FinalCTA, Findings, HowItWorks, Personas, Pricing, SectionHeading, SessionEvidence, SessionReplaySection,
+  AgentReadiness, FAQ, FinalCTA, Findings, HowItWorks, Personas, Pricing, SectionHeading, SessionEvidence, CustomInstructions, SessionReplaySection,
 } from "@/components/landing/sections";
 
 export const metadata: Metadata = {
@@ -70,6 +70,7 @@ export default function ProductPage() {
       </section>
       <Personas id="personas" />
       <HowItWorks />
+      <CustomInstructions />
       <SessionEvidence />
       <SessionReplaySection />
       <Findings />

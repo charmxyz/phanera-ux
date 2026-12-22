@@ -5,6 +5,7 @@ import { generateStructured } from "@/lib/claude/client";
 import { dateRule, retestPrompt } from "@/lib/claude/prompts";
 import { PersonaSchema, RetestVerdictSchema, type Persona, type RetestVerdict } from "@/lib/claude/schemas";
 import { createTestFor } from "@/lib/services/tests";
+import { usedCustomInstructions } from "@/lib/tests/custom";
 import type { Result } from "@/lib/services/websites";
 
 /**
@@ -43,6 +44,10 @@ export async function retestFindingFor(userId: string, findingId: string): Promi
     db.from("personas").select("name, configuration").eq("test_id", finding.test_id),
   ]);
   if (!test) return { ok: false, error: "The test behind this finding no longer exists." };
+  // Without them the personas would be stuck at the login page and the problem would look fixed.
+  if (usedCustomInstructions(test.configuration)) {
+    return { ok: false, error: "This finding came from a test with custom instructions, which are deleted once a test starts. Run a new test from the dashboard to check it." };
+  }
 
   const personas = (personaRows ?? [])
     .map((p) => PersonaSchema.safeParse(p.configuration))

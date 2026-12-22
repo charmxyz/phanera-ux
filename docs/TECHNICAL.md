@@ -425,7 +425,14 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
 ## 16. Security model
 
 - **SSRF protection** ([src/lib/validation/network.ts](../src/lib/validation/network.ts)): `assertPublicUrl` resolves DNS and rejects private, loopback, link-local and other non-public addresses. `safeFetch` re-validates every redirect hop manually (max 5), enforces timeouts and caps response size.
-- **Browser sandboxing:** each persona has an isolated context; navigation is restricted to the target site, and to GET apart from recognisably harmless form buttons; clearly final buttons (pay, place order, delete account) are never clicked; private networks are blocked; downloads and service workers are disabled; prompts forbid purchases, account creation, real personal data and CAPTCHA bypass.
+- **Browser sandboxing:** each persona has an isolated context; navigation is restricted to the target site, and to GET apart from recognisably harmless form buttons; clearly final buttons (pay, place order, delete account) are never clicked; forms holding personal details are held back unless custom instructions allow them; private networks are blocked; downloads and service workers are disabled; prompts forbid purchases, account creation, real personal data and CAPTCHA bypass.
+- **Custom instructions** (Startup, dashboard only; [custom-instructions.ts](../src/lib/agents/custom-instructions.ts)): the owner's free text (max 1,000 characters) can hold logins and form details.
+  - *Checked on the server:* plan, a tick confirming permission to test, no card numbers (before the text goes anywhere). Claude splits the text into a task and named fields, and refuses attacks, password guessing, spam, other sites and attempts to change the AI's rules. Every value must appear in the original text.
+  - *Passwords stay out of the model's hands:* personas see `{{password}}`. The browser code types the real value, only into `type=password` boxes, only over https on the site under test. Recorded steps, activity and reports are redacted, and screenshots cover it.
+  - *Storage:* AES-256-GCM in `tests.configuration.custom.data`, bound to the user id. Key: `CUSTOM_INSTRUCTIONS_KEY`, or derived from the service-role key (the web app and worker must share it). Deleted when the worker starts the test; a sweep clears tests stopped before starting. Re-tests of these tests are refused.
+  - *Clicks:* sign-up, login and message forms go through, at most 5 per persona. Card forms, "Pay", "Delete" and similar never do, and addresses that delete or pay are never opened.
+  - *If the AI is talked round anyway:* it has no tools beyond the browser actions, and the site lock, private-network block and egress proxy are enforced in code.
+  - *Test it:* `npm run smoke:clicks` and `npm run smoke:custom` (add `-- --claude` for real attack prompts and a full login).
 - **Prompt injection:** scraped content is always marked as untrusted data.
 - **Least privilege:** browser clients use the anon key with read-only RLS. The service-role key exists only in server code (`server-only` imports make leaking it into a client bundle a build error).
 - **Webhooks** are verified (Stripe signature; PayPal postback verification), and entitlement is always taken from a fresh provider read, never from the webhook body or URL parameters alone.
@@ -553,7 +560,7 @@ The full click-by-click setup is in [SETUP.md](../SETUP.md).
 
 ## 22. Known limitations
 
-- Public websites only: no logged-in flows, localhost or private networks.
+- Public websites only: no localhost or private networks. Logged-in flows need custom instructions (Startup); no CAPTCHAs, two-step codes or sign-in through another site.
 - One browser engine (Chromium). "Mobile" is a phone-sized viewport with touch and an iPhone user agent, not a real device. No network throttling.
 - Personas are simulated and are not a substitute for research with real customers.
 - No team accounts, scheduled runs, CI integration or PDF export yet.

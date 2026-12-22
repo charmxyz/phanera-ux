@@ -38,6 +38,7 @@ export const PRODUCT_MENU: NavMenu = {
       items: [
         { href: "/product#journeys", label: "User journeys", icon: "journeys" },
         { href: "/product#replays", label: "Session replays", icon: "replays" },
+        { href: "/product#custom-instructions", label: "Custom instructions", icon: "template" },
         { href: "/product#ai-accessibility", label: "AI accessibility", icon: "ai" },
         { href: "/product#integrations", label: "Integrations", icon: "jira" },
         { href: "/docs/api#retests", label: "Re-tests", icon: "retest" },

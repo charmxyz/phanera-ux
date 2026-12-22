@@ -9,7 +9,7 @@
 // one worker ever wins it.
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runDiscovery } from "@/lib/discovery/run";
-import { runTest, withHeartbeat } from "@/lib/agents/run-test";
+import { runTest, wipeFinishedCustom, withHeartbeat } from "@/lib/agents/run-test";
 import { finishFromRecordedSteps } from "@/lib/agents/salvage";
 import { refundTestRun } from "@/lib/usage/usage";
 import { failInterruptedTest, forceStopTest, MAX_SALVAGE_ATTEMPTS, STOP_GRACE_MS } from "@/lib/agents/stop";
@@ -206,6 +206,7 @@ async function main() {
       if (Date.now() - lastStaleCheck > 60_000) {
         lastStaleCheck = Date.now();
         await failStaleJobs();
+        await wipeFinishedCustom();
       }
       await tick();
     } catch (e) {

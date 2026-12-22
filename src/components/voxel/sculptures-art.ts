@@ -526,7 +526,16 @@ function rocket(g: Grid) {
   }
 }
 
+/** An old door key: ring bow, collar, shaft and two teeth (custom instructions, testing behind a login). */
+function key(g: Grid) {
+  sweep(g, (t) => [0.56 * Math.cos(t), 0.95 + 0.56 * Math.sin(t), 0], () => 0.17, { t0: 0, t1: TAU, mark: () => m(0.9) });
+  sweep(g, (t) => [0, lerp(0.35, -1.5, t), 0], () => 0.15, { mark: (t) => m(0.75 - 0.5 * t) });
+  blob(g, [0, 0.2, 0], [0.27, 0.1, 0.27], m(0.6), { p: 6 });
+  blob(g, [0.36, -1.0, 0], [0.26, 0.11, 0.11], m(0.3), { p: 10 });
+  blob(g, [0.44, -1.34, 0], [0.34, 0.12, 0.11], m(0.15), { p: 10 });
+}
+
 export const ART_BUILDERS = {
   cinquefoil, borromean, mobius, helix, slinky, tower, scallop, succulent, pinecone, mushroom, cactus, coral, fern,
-  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens, rocket,
+  ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens, rocket, key,
 };

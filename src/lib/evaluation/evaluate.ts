@@ -1,7 +1,7 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { generateStructured } from "@/lib/claude/client";
-import { dateRule, evaluationPrompt, EXPLORE_EVALUATION_RULE, EXPLORE_FINDINGS_RULE, findingsPrompt } from "@/lib/claude/prompts";
+import { customEvaluationNote, dateRule, evaluationPrompt, EXPLORE_EVALUATION_RULE, EXPLORE_FINDINGS_RULE, findingsPrompt } from "@/lib/claude/prompts";
 import { SessionEvaluationSchema, FindingsReportSchema, type Persona, type SessionEvaluation } from "@/lib/claude/schemas";
 import type { AgentRunResult } from "@/lib/agents/persona-agent";
 import type { TestMode } from "@/lib/tests/mode";
@@ -20,6 +20,8 @@ export async function evaluateSession(input: {
   mode?: TestMode;
   websiteSummary: unknown;
   run: AgentRunResult;
+  /** The owner's instructions, with placeholders instead of values. */
+  customInstructions?: string | null;
 }): Promise<SessionEvaluation> {
   const { run } = input;
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -32,6 +34,7 @@ export async function evaluateSession(input: {
     text: [
       `Persona (JSON): ${JSON.stringify(input.persona)}`,
       `Test goal: ${input.testGoal}`,
+      ...(input.customInstructions ? [customEvaluationNote(input.customInstructions)] : []),
       `Known website facts (JSON): ${JSON.stringify(input.websiteSummary)}`,
       `How the session ended: ${run.ending} after ${Math.round(run.durationMs / 1000)}s.`,
       `Agent's final report (unverified claim): ${run.finalReport ?? "(none)"}`,
@@ -49,6 +52,7 @@ export async function synthesiseFindings(input: {
   mode?: TestMode;
   websiteSummary: unknown;
   measuredReadiness: unknown;
+  customInstructions?: string | null;
   sessions: { persona: Persona; ending: string; evaluation: SessionEvaluation | null; steps: AgentRunResult["steps"] }[];
 }) {
   return generateStructured({
@@ -59,6 +63,7 @@ export async function synthesiseFindings(input: {
     maxRetries: 2,
     content: [
       `Test goal: ${input.testGoal}`,
+      ...(input.customInstructions ? [customEvaluationNote(input.customInstructions)] : []),
       `Website facts (JSON): ${JSON.stringify(input.websiteSummary)}`,
       `Measured agent-readiness signals (JSON, objective): ${JSON.stringify(input.measuredReadiness)}`,
       `<website_content>\nSessions (JSON):\n${JSON.stringify(

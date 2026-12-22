@@ -41,7 +41,7 @@ export default function Page() {
         <p>Only submit websites that you own or have permission to test. You must not use Phanera to:</p>
         <ul>
           <li>test, scrape or load-test sites without the owner&apos;s permission;</li>
-          <li>get around logins, paywalls, CAPTCHAs or other access controls;</li>
+          <li>get around logins, paywalls, CAPTCHAs or other access controls (logging in with a test account you are allowed to use is fine);</li>
           <li>collect other people&apos;s personal data;</li>
           <li>break any law or anyone else&apos;s rights;</li>
           <li>interfere with, overload or reverse-engineer the Service, or get around plan limits.</li>

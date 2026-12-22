@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckIcon, ClipboardCheckIcon, FileSearchIcon, GlobeIcon, MousePointerClickIcon, NetworkIcon, ScanEyeIcon, ScanTextIcon, CodeXmlIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, ClipboardCheckIcon, FileSearchIcon, GlobeIcon, MousePointerClickIcon, NetworkIcon, ScanEyeIcon, ScanTextIcon, CodeXmlIcon, UsersIcon, TextCursorInputIcon, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -158,6 +158,52 @@ export function SessionReplaySection() {
   );
 }
 
+/* ----------------------------------------------------- Custom instructions */
+export function CustomInstructions() {
+  const steps = [
+    { a: "Type", t: "demo@northcart.shop", into: "Email address" },
+    { a: "Type", t: "••••••••", into: "Password" },
+    { a: "Click", t: "Sign in" },
+    { a: "Click", t: "Reorder" },
+  ];
+  return (
+    <section id="custom-instructions" className="scroll-mt-16 py-24">
+      <div className="container-marketing">
+        <SectionHeading eyebrow="Custom instructions" icon={TextCursorInputIcon} title="Test what's behind the login.">
+          Give personas a test account, form details or exact steps, in your own words.
+        </SectionHeading>
+        <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-border bg-card p-6">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium">You write</p>
+              <Badge>Startup plan</Badge>
+            </div>
+            <p className="mt-5 leading-relaxed text-pretty sm:text-lg">
+              Log in with <span className="rounded bg-primary/10 px-1">demo@northcart.shop</span>, password <span className="rounded bg-primary/10 px-1">Test1234</span>. Then find your last order and reorder it, but stop before paying.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-6">
+            <p className="text-sm font-medium">Personas do</p>
+            <ol className="mt-5 grid gap-2.5 text-sm">
+              {steps.map((s) => (
+                <li key={s.t} className="flex items-baseline gap-3">
+                  <span className="w-10 shrink-0 text-muted-foreground">{s.a}</span>
+                  <span className="font-medium">{s.t}</span>
+                  {s.into && <span className="ml-auto text-xs text-muted-foreground">{s.into}</span>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Passwords are encrypted, hidden from personas and reports, and deleted when the test starts.{" "}
+          <Link href="/blog/custom-instructions" className="underline underline-offset-2 hover:text-foreground">How it works</Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /* --------------------------------------------------------------- Findings */
 // The findings from the northcart.shop test in the demo above.
 const BOARD = (["Low", "Medium", "High"] as const).map((sev) => ({ label: sev, dot: SEV_DOT[sev], items: FINDINGS.filter((f) => f.sev === sev) }));
@@ -233,7 +279,7 @@ const TIERS = [
   },
   {
     name: "Startup", price: "£25", period: "/month", cta: "Upgrade", href: "/dashboard/settings#billing", available: true, highlight: true,
-    features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Screenshots of every step", "Pay by card or PayPal"],
+    features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Custom instructions: logins, forms and exact steps", "Screenshots of every step", "Pay by card or PayPal"],
   },
   {
     name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: `mailto:${CONTACT_EMAIL}`, available: true,
@@ -299,7 +345,8 @@ export const FAQS = [
   ["What is persona-based testing?", "Persona-based testing means testing your product from the point of view of specific user personas, each with their own goal, context and patience, instead of one generic tester. Phanera automates it: every AI persona attempts the same task, so you can see which kinds of users succeed and which get stuck."],
   ["How do I create an AI persona?", "Paste your website's URL into Phanera and it suggests AI personas based on your pages. You can edit them or describe your own: give each one a goal, the context they arrive in, how they behave and how patient they are. If you already have user personas from research, paste in their details."],
   ["Does it cover AI assistants too?", "Yes. Every usability test includes an AI assistant persona, plus an AI accessibility report on whether assistants can find, read and use your pages."],
-  ["Can I test any website?", "Any public website. Logged-in pages, localhost and private networks aren't supported, and AI personas never buy anything or submit forms that change data."],
+  ["Can I test any website?", "Any public website. Localhost and private networks aren't supported."],
+  ["Can personas log in or fill in forms?", "Yes, on the Startup plan. Add custom instructions with a test account or form details, and personas use them. Passwords are encrypted, hidden from the personas and reports, and deleted when the test starts."],
   ["How long does a usability test take?", "Usually a few minutes. You can follow each AI persona live while it works."],
   ["How much does Phanera cost?", "The Free plan includes 5 usability tests with up to 3 AI personas each. The Startup plan is £25/month for 10 usability tests a month with up to 10 AI personas each, paid by card or PayPal and cancellable anytime."],
 ];

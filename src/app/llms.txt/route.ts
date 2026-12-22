@@ -10,7 +10,7 @@ export function GET() {
 > Phanera is an AI usability testing platform. AI personas (synthetic users with a goal, context, behaviour and patience) attempt real tasks on a public website in a real browser. Phanera then reports task outcomes, session replays with each persona's reasoning, and prioritised usability findings, plus an AI accessibility check of whether AI assistants can find, read and use the site.
 
 - Free plan: 5 usability tests, up to 3 AI personas per test. Startup plan: £25/month for 10 tests a month, up to 10 AI personas per test.
-- Works on any public website. Logged-in pages, localhost and private networks are not supported. Personas never buy anything or submit forms that change data.
+- Works on any public website. Localhost and private networks are not supported. On the Startup plan, custom instructions let personas log in with a test account, fill in forms and follow exact steps. Personas never make payments.
 - AI personas complement research with real users; they do not replace it.
 - Phanera is open source and can be self-hosted.
 

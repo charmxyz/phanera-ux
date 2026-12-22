@@ -30,6 +30,7 @@ const FEATURES = [
   `${s.pagesPerScan} pages per website analysis`,
   `${s.maxActionsPerPersona} actions and ${s.maxDurationMsPerPersona / 60_000} minutes per persona`,
   "Screenshots of every step",
+  "Custom instructions: logins, forms and exact steps",
 ];
 
 export function BillingCard({

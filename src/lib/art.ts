@@ -18,6 +18,7 @@ const BLOG_ART: Record<string, SculptureName> = {
   "ai-user-persona-testing": "mushroom",
   "b2b-prototype-testing": "arch",
   "checkout-usability-testing": "slinky",
+  "custom-instructions": "key",
   "how-to-create-a-user-persona": "fern",
   "how-to-test-a-website-on-mobile": "scallop",
   "mobile-usability-testing": "pinecone",

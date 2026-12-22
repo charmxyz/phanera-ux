@@ -27,6 +27,8 @@ export const env = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseAnonKey: () => required("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
   supabaseServiceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY"),
+  /** Encrypts custom instructions. The web app and the worker must have the same value. */
+  customInstructionsSecret: () => optional("CUSTOM_INSTRUCTIONS_KEY") ?? required("SUPABASE_SERVICE_ROLE_KEY"),
   anthropicModel: () => optional("ANTHROPIC_MODEL") ?? "claude-opus-5-5",
   /** Cheaper model used for the high-volume per-step browser agent. */
   anthropicAgentModel: () =>

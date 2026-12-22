@@ -8,6 +8,7 @@ import { browserAgentPrompt } from "@/lib/claude/prompts";
 import { AgentStepSchema, type Persona } from "@/lib/claude/schemas";
 import { isSameSite } from "@/lib/validation/url";
 import { assertPublicUrl, isInternalHostname, isPrivateAddress } from "@/lib/validation/network";
+import { isFinalAction, isHarmlessPost, readFormPost } from "@/lib/agents/click-safety";
 import { env } from "@/lib/env";
 import type { TestMode } from "@/lib/tests/mode";
 
@@ -174,7 +175,7 @@ const coveredBy = (loc: Locator) =>
  * the href come last. Only if all fail is it reported, and as a tooling problem.
  * Also notes when a click "worked" but nothing on the page changed: a real UX signal.
  */
-export async function robustClick(page: Page, el: Element, allowedDomain: string): Promise<{ note: string | null }> {
+export async function robustClick(page: Page, el: Element, allowedDomain: string, guard: Guard = { allowPost: null, blocked: null }): Promise<{ note: string | null }> {
   // Links to other sites can't be followed (the test is locked to one site) and new tabs aren't
   // watched, so both used to look like "nothing changed" and got reported as dead links.
   if (el.href && /^https?:/.test(el.href)) {
@@ -188,6 +189,15 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   }
   const loc = await resolve(page, el);
   if (!loc) throw new Error(`${TOOLING_PREFIX} the element "${el.text}" could not be found again (the page re-rendered). This is not evidence of a website problem.`);
+  if (!el.href && isFinalAction(el.text)) {
+    return { note: `${TOOLING_PREFIX} "${el.text}" completes a real order or deletes something, so the test stopped here on purpose without pressing it. The control is not broken.` };
+  }
+  const startUrl = page.url();
+  const post = await readFormPost(loc);
+  guard.blocked = null;
+  guard.allowPost = post && isHarmlessPost(post) ? withoutHash(post.action) : null;
+  // Listen before clicking: the form's page can take a while to come back.
+  const posted = guard.allowPost ? page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame(), timeout: 15_000 }).catch(() => null) : null;
   await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   const before = await pageFingerprint(page);
   const domClick = () => loc.evaluate((n) => (n as HTMLElement).click(), undefined, { timeout: 3000 });
@@ -222,19 +232,34 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   }
   if (!used) {
     page.off("popup", onPopup);
+    guard.allowPost = null;
     throw new Error(`${TOOLING_PREFIX} could not click "${el.text}" (automation timed out). This is not evidence of a website problem.`);
   }
   await page.waitForTimeout(800);
   page.off("popup", onPopup);
+  // The guard clears the permit when it lets the form through, so null here means it was sent.
+  if (posted && guard.allowPost === null) {
+    await posted;
+    await page.waitForLoadState("domcontentloaded", { timeout: 8000 }).catch(() => {});
+  }
+  guard.allowPost = null;
   const opened = popup as Page | null;
   if (opened) {
     const url = opened.url();
     await opened.close().catch(() => {});
+    if (guard.blocked) return { note: blockedNote(guard.blocked, allowedDomain) };
     if (/^https?:/.test(url) && isSameSite(url, allowedDomain)) {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 });
       return { note: "This control opened a new tab; it was followed here instead." };
     }
     return { note: "This control opened a new tab (another site or a blank page); the test stays on this site, so it was not followed. That is not a broken control." };
+  }
+  if (guard.blocked) return { note: blockedNote(guard.blocked, allowedDomain) };
+  // A server redirect can still land on another site (the guard only sees the first address).
+  const landed = page.url();
+  if (/^https?:/.test(landed) && !isSameSite(landed, allowedDomain) && isSameSite(startUrl, allowedDomain)) {
+    await page.goto(startUrl, { waitUntil: "domcontentloaded", timeout: 20_000 });
+    return { note: blockedNote({ kind: "offsite", host: new URL(landed).hostname }, allowedDomain) };
   }
   const after = await pageFingerprint(page);
   const unchanged = before && after && before === after;
@@ -244,7 +269,23 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   return { note: null };
 }
 
-export async function guardContext(context: BrowserContext, domain: string) {
+/** Shared between the route guard and the click: one permitted form post, and what was last held back. */
+export type Guard = {
+  /** Address one harmless form may post to; used up by the first post. */
+  allowPost: string | null;
+  blocked: { kind: "offsite"; host: string } | { kind: "form" } | null;
+};
+
+const withoutHash = (url: string) => url.split("#")[0];
+
+/** Marked as tooling, so the reviewer and the report never call the control broken. */
+const blockedNote = (b: NonNullable<Guard["blocked"]>, domain: string) =>
+  b.kind === "offsite"
+    ? `${TOOLING_PREFIX} this goes to another site (${b.host}). The test stays on ${domain}, so it was not followed. The control is not broken.`
+    : `${TOOLING_PREFIX} this submits a form that could change data on the site, so the test held it back on purpose. The control is not broken; what happens after it was not tested.`;
+
+export async function guardContext(context: BrowserContext, domain: string): Promise<Guard> {
+  const guard: Guard = { allowPost: null, blocked: null };
   // An error thrown in a route handler escapes Playwright and crashes the whole worker
   // process (every test running in it), so this handler must never throw.
   await context.route("**/*", async (route) => {
@@ -266,10 +307,22 @@ export async function guardContext(context: BrowserContext, domain: string) {
         } catch {
           /* new tab: treat as a main-document navigation */
         }
-        // Main-document navigations must stay on the target site and be read-only.
+        // Main-document navigations must stay on the target site and be read-only, apart from
+        // the one harmless form the click just permitted. "aborted" keeps the current page;
+        // "blockedbyclient" would replace it with a browser error page the site gets blamed for.
         if (!frame || frame.parentFrame() === null) {
-          if (!isSameSite(u.toString(), domain)) return await route.abort("blockedbyclient");
-          if (req.method() !== "GET") return await route.abort("blockedbyclient");
+          if (!isSameSite(u.toString(), domain)) {
+            guard.blocked = { kind: "offsite", host: u.hostname };
+            return await route.abort("aborted");
+          }
+          if (req.method() !== "GET") {
+            const permitted = frame !== null && req.method() === "POST" && guard.allowPost === withoutHash(u.toString());
+            if (!permitted) {
+              guard.blocked = { kind: "form" };
+              return await route.abort("aborted");
+            }
+            guard.allowPost = null;
+          }
         }
       }
       // Requests the page makes itself (images, fetch, iframes) may go to other sites, but never
@@ -283,6 +336,7 @@ export async function guardContext(context: BrowserContext, domain: string) {
       await route.abort().catch(() => {});
     }
   });
+  return guard;
 }
 
 function describeElements(elements: Element[]) {
@@ -322,7 +376,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
     javaScriptEnabled: true,
     serviceWorkers: "block",
   });
-  await guardContext(context, cfg.allowedDomain);
+  const guard = await guardContext(context, cfg.allowedDomain);
   const page = await context.newPage();
   page.on("dialog", (d) => d.dismiss().catch(() => {}));
   // Last line of defence: if the session overruns its budget (or the user stops the test),
@@ -477,11 +531,12 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       console.log(`${tag} step ${i} ${decision.action}${targetDesc ? ` ${String(targetDesc).slice(0, 60)}` : ""} · decided in ${decideMs}ms`);
       let result = "ok";
       let error: string | null = null;
+      guard.blocked = null;
       try {
         switch (decision.action) {
           case "click": {
             if (!el) throw new Error("No element selected");
-            const { note } = await robustClick(page, el, cfg.allowedDomain);
+            const { note } = await robustClick(page, el, cfg.allowedDomain, guard);
             if (note) result = note;
             break;
           }
@@ -519,6 +574,8 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
         }
         await page.waitForLoadState("domcontentloaded", { timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(700);
+        // Also covers a dropdown that submits its form, or a page that redirects itself.
+        if (guard.blocked && result === "ok") result = blockedNote(guard.blocked, cfg.allowedDomain);
       } catch (e) {
         error = e instanceof Error ? e.message.split("\n")[0].slice(0, 300) : "Action failed";
         result = "error";

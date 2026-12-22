@@ -221,7 +221,7 @@ Execution: `runTest(testId)` ([src/lib/agents/run-test.ts](../src/lib/agents/run
 [src/lib/agents/persona-agent.ts](../src/lib/agents/persona-agent.ts)
 
 **Context per persona.** `browser.newContext` with the device profile (desktop 1366×860; mobile 390×844, touch, iPhone user agent), downloads disabled and service workers blocked. A route guard (`guardContext`) aborts:
-- main-frame navigations to other sites, and any non-GET main-frame navigation (no form submissions that change data);
+- main-frame navigations to other sites, and non-GET main-frame navigations, except one harmless form post permitted by the click (see [click-safety.ts](../src/lib/agents/click-safety.ts): demo, search, filter, language, cart; never forms with personal fields, and unknown buttons are held back). The current page stays open and the step is noted as `Agent tooling:`, so the report does not blame the site;
 - requests to private/loopback ranges and non-HTTP(S)/data/blob schemes.
 
 Dialogs are auto-dismissed.
@@ -425,7 +425,7 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
 ## 16. Security model
 
 - **SSRF protection** ([src/lib/validation/network.ts](../src/lib/validation/network.ts)): `assertPublicUrl` resolves DNS and rejects private, loopback, link-local and other non-public addresses. `safeFetch` re-validates every redirect hop manually (max 5), enforces timeouts and caps response size.
-- **Browser sandboxing:** each persona has an isolated context; navigation is restricted to the target site and GET only; private networks are blocked; downloads and service workers are disabled; prompts forbid purchases, account creation, real personal data and CAPTCHA bypass.
+- **Browser sandboxing:** each persona has an isolated context; navigation is restricted to the target site, and to GET apart from recognisably harmless form buttons; clearly final buttons (pay, place order, delete account) are never clicked; private networks are blocked; downloads and service workers are disabled; prompts forbid purchases, account creation, real personal data and CAPTCHA bypass.
 - **Prompt injection:** scraped content is always marked as untrusted data.
 - **Least privilege:** browser clients use the anon key with read-only RLS. The service-role key exists only in server code (`server-only` imports make leaking it into a client bundle a build error).
 - **Webhooks** are verified (Stripe signature; PayPal postback verification), and entitlement is always taken from a fresh provider read, never from the webhook body or URL parameters alone.

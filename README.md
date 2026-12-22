@@ -176,7 +176,7 @@ Every Claude call uses **structured outputs**: responses are constrained to a Zo
 | **Independent session review** | A separate Claude call that did not run the session judges whether the task was completed, using only the recorded steps and sampled screenshots. It separates website problems from automation errors. |
 | **Research insights** | Merges all sessions into prioritised usability findings (severity, confidence, evidence, suggested fix) and interprets the measured AI accessibility signals. |
 
-Safety by design: website content is always passed as untrusted data inside tagged blocks; personas can only browse the target site, only make GET navigations, and never buy anything or submit forms that change data; the independent review keeps AI claims tied to evidence.
+Safety by design: website content is always passed as untrusted data inside tagged blocks; personas can only browse the target site, only submit harmless forms (such as search or opening a demo), and never buy anything or submit forms that change data; the independent review keeps AI claims tied to evidence.
 
 Prompts and schemas: [src/lib/claude/prompts.ts](src/lib/claude/prompts.ts), [src/lib/claude/schemas.ts](src/lib/claude/schemas.ts). The agent loop: [src/lib/agents/persona-agent.ts](src/lib/agents/persona-agent.ts).
 

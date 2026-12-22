@@ -44,6 +44,8 @@ export const MAX_SUBMISSIONS = 5;
 
 export type FormInfo = {
   label: string;
+  /** An unnamed or unrecognised control inside a form: it may or may not send it. */
+  unsure: boolean;
   /** "get", "post", or "script" when the page's own code sends it. */
   method: "get" | "post" | "script";
   action: string;
@@ -80,6 +82,7 @@ function isHarmlessPost(f: FormInfo): boolean {
  */
 export function judgeForm(f: FormInfo | null, formsAllowed: boolean): "ok" | "send" | "post" | "hold" {
   if (!f) return "ok";
+  if (f.unsure) return f.filledPersonal > 0 && !formsAllowed ? "hold" : "ok";
   if (f.cardFields > 0) return "hold";
   if (f.method === "get") return "ok";
   if (!formsAllowed) {
@@ -97,16 +100,24 @@ export const readForm = (loc: Locator): Promise<FormInfo | null> =>
     // No named functions in here: tsx wraps them in a helper that doesn't exist in the page.
     const btn = n as HTMLButtonElement;
     const isButton = /^(BUTTON|INPUT)$/.test(btn.tagName);
-    const label = [btn.getAttribute("aria-label"), btn.innerText, isButton ? btn.value : "", btn.title].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-    const form = (isButton && btn.form) || btn.closest("form");
-    const submits = isButton && /^(submit|image)$/.test(btn.type) && Boolean(form);
-    if (!submits && (btn.tagName === "A" || !new RegExp(sends, "i").test(label))) return null;
+    // In a web component the form, the type and the wording can all belong to the element around it.
+    const root = btn.getRootNode();
+    const host = root instanceof ShadowRoot ? (root.host as HTMLElement) : null;
+    const label = [btn.getAttribute("aria-label"), btn.innerText, isButton ? btn.value : "", btn.title, host?.innerText, host?.getAttribute("label")].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    let form = (isButton && btn.form) || btn.closest("form");
+    for (let h = host; h && !form; h = (h.getRootNode() as ShadowRoot).host as HTMLElement | null) form = h.closest("form");
+    const submits = Boolean(form) && ((isButton && /^(submit|image)$/.test(btn.type)) || /^submit$/i.test(host?.getAttribute("type") ?? ""));
+    const words = !submits && btn.tagName !== "A" && new RegExp(sends, "i").test(label);
+    // An icon with no name in a form could be its send button. Boxes to fill in never are.
+    const unsure = !submits && !words && !label && Boolean(form) && !/^(A|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY)$/.test(btn.tagName);
+    if (!submits && !words && !unsure) return null;
     // Attributes, not form.action: a field named "action" would shadow the property.
     const [method, action, target] = ["method", "action", "target"].map(
       (name) => (submits ? btn.getAttribute(`form${name}`) : null) ?? (form ? Element.prototype.getAttribute.call(form, name) : null) ?? "",
     );
     const info: FormInfo = {
       label,
+      unsure,
       method: /^post$/i.test(method) ? "post" : /^get$/i.test(method) ? "get" : "script",
       action: new URL(action || location.href, document.baseURI).href,
       newTab: /^_blank$/i.test(target),
@@ -116,11 +127,22 @@ export const readForm = (loc: Locator): Promise<FormInfo | null> =>
       cardFields: 0,
       override: "",
     };
-    for (const f of Array.from(document.querySelectorAll<HTMLInputElement>("input, textarea"))) {
-      if (form && f.form !== form) continue;
+    const roots: (Document | ShadowRoot)[] = [document];
+    const boxes: HTMLInputElement[] = [];
+    for (let i = 0; i < roots.length && i < 500; i++) {
+      boxes.push(...Array.from(roots[i].querySelectorAll<HTMLInputElement>("input, textarea")));
+      for (const el of Array.from(roots[i].querySelectorAll("*"))) if (el.shadowRoot) roots.push(el.shadowRoot);
+    }
+    for (const f of boxes) {
+      const outer = f.getRootNode() instanceof ShadowRoot ? ((f.getRootNode() as ShadowRoot).host as HTMLElement) : null;
+      if (form) {
+        let owner = f.form ?? f.closest("form");
+        for (let h = outer; h && !owner; h = (h.getRootNode() as ShadowRoot).host as HTMLElement | null) owner = h.closest("form");
+        if (owner !== form) continue;
+      }
       if (f.name === "_method") info.override = f.value;
       if (/^(hidden|submit|image|button|reset|checkbox|radio|range|number|color)$/.test(f.type)) continue;
-      const about = [f.name, f.id, f.placeholder, f.getAttribute("aria-label"), f.autocomplete].join(" ");
+      const about = [f.name, f.id, f.placeholder, f.getAttribute("aria-label"), f.autocomplete, outer?.getAttribute("name"), outer?.getAttribute("label"), outer?.getAttribute("type"), outer?.getAttribute("autocomplete")].join(" ");
       if (/\bcc-|card.?(num|no\b)|\bcvv|\bcvc|\biban\b|sort.?code/i.test(about)) info.cardFields++;
       if (f.type === "search" || (f.type === "text" && /^(q|s|query|search|keywords?)$/i.test(f.name))) {
         info.searchFields++;
@@ -137,6 +159,7 @@ export const readForm = (loc: Locator): Promise<FormInfo | null> =>
 export const readField = (loc: Locator) =>
   loc.evaluate((n) => {
     const f = n as HTMLInputElement;
-    const about = [f.name, f.id, f.placeholder, f.getAttribute("aria-label"), f.getAttribute("autocomplete")].join(" ");
+    const outer = f.getRootNode() instanceof ShadowRoot ? (f.getRootNode() as ShadowRoot).host : null;
+    const about = [f.name, f.id, f.placeholder, f.getAttribute("aria-label"), f.getAttribute("autocomplete"), outer?.getAttribute("name"), outer?.getAttribute("label"), outer?.getAttribute("autocomplete")].join(" ");
     return { password: f.tagName === "INPUT" && f.type === "password", card: /\bcc-|card.?(num|no\b)|\bcvv|\bcvc|\biban\b|sort.?code/i.test(about) };
   }, undefined, { timeout: 3000 });

@@ -10,6 +10,7 @@ import { isSameSite } from "@/lib/validation/url";
 import { assertPublicUrl, isInternalHostname, isPrivateAddress } from "@/lib/validation/network";
 import { isDestructiveUrl, isFinalAction, judgeForm, MAX_SUBMISSIONS, readField, readForm } from "@/lib/agents/click-safety";
 import { fillPlaceholders, redactor, type CustomInstructions } from "@/lib/agents/custom-instructions";
+import { controlAt, revealed, snapshot, type Element } from "@/lib/agents/page-controls";
 import { env } from "@/lib/env";
 import type { TestMode } from "@/lib/tests/mode";
 
@@ -52,12 +53,6 @@ export type AgentRunResult = {
   screenshots: { step: number; path: string; jpeg: Buffer }[];
 };
 
-type Element = { ref: number; tag: string; role: string; text: string; href: string | null; newTab: boolean; type: string | null; inView: boolean;
-  /** What the control is set to: "checked", "not checked", "required", "contains …". */
-  state?: string;
-  /** A real checkbox or radio hidden behind a styled one; clicked through the page, not the mouse. */
-  concealed?: boolean };
-
 const DEVICES = {
   desktop: { viewport: { width: 1366, height: 860 }, isMobile: false, hasTouch: false, userAgent: undefined },
   mobile: {
@@ -69,74 +64,7 @@ const DEVICES = {
   },
 } as const;
 
-/** Tags visible interactive elements with data-phanera-ref and returns a compact list. */
-export async function snapshot(page: Page): Promise<{ elements: Element[]; text: string; title: string }> {
-  return page.evaluate(() => {
-    document.querySelectorAll("[data-phanera-ref]").forEach((el) => el.removeAttribute("data-phanera-ref"));
-    const sel =
-      'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=checkbox], [role=radio], [role=switch], [role=combobox], [role=option], [role=textbox], [role=searchbox], [role=slider], [role=spinbutton], [contenteditable=true], [contenteditable=""], [onclick]';
-    const out: Element[] = [];
-    let ref = 1;
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
-      let r = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      const input = el as HTMLInputElement;
-      const native = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
-      const labels = Array.from(input.labels ?? []);
-      const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(input.type);
-      let concealed = false;
-      if (r.width < 2 || r.height < 2 || style.visibility === "hidden" || style.display === "none" || (tick && style.opacity === "0")) {
-        // Styled checkboxes hide the real one and draw their own: list it if its label is visible.
-        // aria-hidden means a proper role=checkbox stands in for it, and that is listed instead.
-        const shown = tick && el.getAttribute("aria-hidden") !== "true" ? labels.find((l) => l.getBoundingClientRect().height > 2 && getComputedStyle(l).visibility !== "hidden") : undefined;
-        if (!shown) continue;
-        r = shown.getBoundingClientRect();
-        concealed = true;
-      }
-      // A custom checkbox can leave its label pointing at the hidden input next to it.
-      const near = [el.previousElementSibling, el.nextElementSibling].flatMap((s) => (s instanceof HTMLInputElement ? Array.from(s.labels ?? []) : []));
-      const label = (labels.length ? labels : /^(checkbox|radio|switch)$/.test(el.getAttribute("role") || "") ? near : []).map((l) => l.innerText).join(" ").trim();
-      // Image-only links and buttons (store badges, logos, icons) have no innerText: name them
-      // the way a screen reader would, or they vanish from the list and get reported as unclickable.
-      const labelledBy = (el.getAttribute("aria-labelledby") || "")
-        .split(/\s+/)
-        .map((id) => (id ? document.getElementById(id)?.innerText : ""))
-        .join(" ");
-      const imageName = Array.from(el.querySelectorAll("img[alt], [role=img][aria-label], svg title"))
-        .map((n) => n.getAttribute("alt") || n.getAttribute("aria-label") || n.textContent || "")
-        .join(" ");
-      const text = (el.getAttribute("aria-label") || labelledBy.trim() || label || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el.getAttribute("type") === "password" ? "" : (el as HTMLInputElement).value) || "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 80);
-      const role = el.getAttribute("role") || "";
-      if (!text && !native && !/^(checkbox|radio|switch|combobox|textbox|searchbox|slider|spinbutton)$/.test(role) && !el.isContentEditable) continue;
-      const state: string[] = [];
-      const on = tick ? String(input.checked) : el.getAttribute("aria-checked");
-      if (on) state.push(on === "true" ? "checked" : on === "mixed" ? "partly checked" : "not checked");
-      if ((native && input.required) || el.getAttribute("aria-required") === "true") state.push("required");
-      if (el.tagName === "SELECT") state.push(`selected: ${((el as unknown as HTMLSelectElement).selectedOptions[0]?.text ?? "").slice(0, 40)}`);
-      else if (native && !tick && !/^(submit|button|reset|image|file)$/.test(input.type) && input.value) state.push(input.type === "password" ? "filled in" : `contains: ${input.value.slice(0, 40)}`);
-      if ((native && input.disabled) || el.getAttribute("aria-disabled") === "true") state.push("disabled");
-      el.setAttribute("data-phanera-ref", String(ref));
-      out.push({
-        ref,
-        tag: el.tagName.toLowerCase(),
-        role,
-        text,
-        state: state.join(", ") || undefined,
-        concealed: concealed || undefined,
-        href: el instanceof HTMLAnchorElement ? el.href : null,
-        newTab: el instanceof HTMLAnchorElement && el.target === "_blank",
-        type: el.getAttribute("type"),
-        inView: r.bottom > 0 && r.top < window.innerHeight,
-      });
-      ref++;
-      if (ref > 150) break;
-    }
-    return { elements: out, text: document.body.innerText.replace(/\s+/g, " ").slice(0, 3500), title: document.title };
-  });
-}
+export { snapshot };
 
 /** Message used when our browser automation (not the website) fails to act on an element. */
 export const TOOLING_PREFIX = "Agent tooling:";
@@ -164,10 +92,18 @@ async function resolve(page: Page, el: Element): Promise<Locator | null> {
 const pageFingerprint = (page: Page) =>
   page
     .evaluate(() => {
-      const text = document.body.innerText;
+      let text = document.body.innerText;
+      // Web components keep their text and state to themselves; add them.
+      const roots: (Document | ShadowRoot)[] = [document];
+      let on = 0;
+      for (let i = 0; i < roots.length && i < 200; i++) {
+        if (i) text += roots[i].textContent;
+        on += roots[i].querySelectorAll(":checked,[aria-checked=true],[aria-selected=true],[aria-pressed=true]").length;
+        for (const el of Array.from(roots[i].querySelectorAll("*"))) if (el.shadowRoot) roots.push(el.shadowRoot);
+      }
       let h = 0;
       for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-      return `${location.href}|${h}|${document.body.scrollHeight}|${document.querySelectorAll("[aria-expanded=true],[open]").length}|${document.querySelectorAll(":checked,[aria-checked=true],[aria-selected=true],[aria-pressed=true]").length}`;
+      return `${location.href}|${h}|${document.body.scrollHeight}|${document.querySelectorAll("[aria-expanded=true],[open]").length}|${on}`;
     })
     .catch(() => "");
 
@@ -191,7 +127,7 @@ const coveredBy = (loc: Locator) =>
   loc
     .evaluate((n) => {
       const r = n.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const top = (n.getRootNode() as Document | ShadowRoot).elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || n.contains(top) || top.contains(n)) return null;
       const id = top.id ? `#${top.id}` : "";
       const cls = typeof top.className === "string" && top.className.trim() ? `.${top.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
@@ -222,8 +158,14 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   const loc = await resolve(page, el);
   if (!loc) throw new Error(`${TOOLING_PREFIX} the element "${el.text}" could not be found again (the page re-rendered). This is not evidence of a website problem.`);
   if (guard.forms && el.href && isDestructiveUrl(el.href)) return { note: blockedNote({ kind: "form" }, allowedDomain) };
-  if (!el.href && isFinalAction(el.text, guard.forms)) {
-    return { note: `${TOOLING_PREFIX} "${el.text}" completes a real order or deletes something, so the test stopped here on purpose without pressing it. The control is not broken.` };
+  // "#" and javascript: links are buttons in disguise, so only a link to another page is exempt.
+  const opensPage = Boolean(el.href && /^https?:/.test(el.href) && withoutHash(el.href) !== withoutHash(page.url()));
+  const final = opensPage ? undefined : [el.text, ...(el.around ?? [])].find((t) => isFinalAction(t, guard.forms));
+  if (final) {
+    return { note: `${TOOLING_PREFIX} "${final}" completes a real order or deletes something, so the test stopped here on purpose without pressing it. The control is not broken.` };
+  }
+  if (el.embedded) {
+    return { note: `${TOOLING_PREFIX} this is inside an embedded page (such as a booking, payment or chat widget), which the test doesn't operate. It is not broken.` };
   }
   const startUrl = page.url();
   guard.blocked = null;
@@ -243,7 +185,14 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   if (verdict === "post") guard.allowPost = withoutHash(form!.action);
   // Listen before clicking: the form's page can take a while to come back.
   const posted = guard.allowPost ? page.waitForEvent("framenavigated", { predicate: (f) => f === page.mainFrame(), timeout: 15_000 }).catch(() => null) : null;
-  await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  // A spot on the screenshot is where it is: scrolling would move something else under it.
+  if (!el.at) await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  if (el.onHover) {
+    // Bring up what is only there while the pointer is over it, as a person would.
+    const box = await loc.boundingBox().catch(() => null);
+    if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 }).catch(() => {});
+    await page.waitForTimeout(350);
+  }
   const before = await pageFingerprint(page);
   const domClick = () => loc.evaluate((n) => (n as HTMLElement).click(), undefined, { timeout: 3000 });
 
@@ -254,6 +203,7 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   page.on("popup", onPopup);
   try {
     if (el.concealed) await domClick();
+    else if (el.at) await page.mouse.click(el.at.x, el.at.y);
     else await loc.click({ timeout: 4000 });
     used = "click";
   } catch {
@@ -451,11 +401,15 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
     if (typedSecret) {
       const marked = await page
         .evaluate((values) => {
-          for (const i of Array.from(document.querySelectorAll<HTMLInputElement>("input, textarea")))
-            i.toggleAttribute("data-phanera-secret", i.type !== "password" && values.some((v) => i.value.includes(v)));
-          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const roots: (Document | ShadowRoot)[] = [document];
+          for (let i = 0; i < roots.length; i++) {
+            for (const el of Array.from(roots[i].querySelectorAll("*"))) if (el.shadowRoot) roots.push(el.shadowRoot);
+          for (const box of Array.from(roots[i].querySelectorAll<HTMLInputElement>("input, textarea")))
+            box.toggleAttribute("data-phanera-secret", box.type !== "password" && values.some((v) => box.value.includes(v)));
+          const walker = document.createTreeWalker(roots[i], NodeFilter.SHOW_TEXT);
           for (let t = walker.nextNode(); t; t = walker.nextNode())
             if (values.some((v) => t!.nodeValue!.includes(v))) t.parentElement?.setAttribute("data-phanera-secret", "");
+          }
           return true;
         }, secrets)
         .catch(() => false);
@@ -598,7 +552,17 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
         break;
       }
 
-      const el = decision.element_ref != null ? snap.elements.find((e) => e.ref === decision.element_ref) : undefined;
+      let el = decision.element_ref != null ? snap.elements.find((e) => e.ref === decision.element_ref) : undefined;
+      // Something visible but not listed: find out what is at the spot the persona picked, then
+      // treat it like any other control, safety checks included.
+      let pointError: string | null = null;
+      if (!el && decision.point && (decision.action === "click" || decision.action === "hover")) {
+        const at = { x: Math.round(decision.point.x), y: Math.round(decision.point.y) };
+        const inside = at.x >= 0 && at.y >= 0 && at.x < device.viewport.width && at.y < device.viewport.height;
+        el = (inside && (await within(controlAt(page, at), LIMIT.snapshot, "Reading the page").catch(() => null))) || undefined;
+        if (el && !el.text) el.text = `spot at ${at.x},${at.y}`;
+        if (!el) pointError = `${TOOLING_PREFIX} there is nothing to act on at ${at.x},${at.y}. This is not evidence of a website problem.`;
+      }
       const locate = async () => {
         const l = el ? await resolve(page, el) : null;
         if (!l) throw new Error(el ? `${TOOLING_PREFIX} the element "${el.text}" could not be found again. This is not evidence of a website problem.` : "No element selected");
@@ -610,6 +574,7 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
       let error: string | null = null;
       guard.blocked = null;
       try {
+        if (pointError) throw new Error(pointError);
         switch (decision.action) {
           case "click": {
             if (!el) throw new Error("No element selected");
@@ -619,8 +584,15 @@ export async function runPersonaAgent(browser: Browser, cfg: AgentRunConfig): Pr
           }
           case "hover": {
             const locator = await locate();
-            await locator.hover({ timeout: 4000 });
-            await page.waitForTimeout(600);
+            const print = await pageFingerprint(page);
+            if (el!.at) await page.mouse.move(el!.at.x, el!.at.y, { steps: 4 });
+            else await locator.hover({ timeout: 4000 });
+            await page.waitForTimeout(700);
+            // The pointer stays put, so whatever opened is still there for the next step.
+            const now = await within(snapshot(page), LIMIT.snapshot, "Reading the page").catch(() => null);
+            const shown = now ? revealed(snap.elements, now.elements) : [];
+            if (shown.length) result = `Hovering showed: ${shown.slice(0, 12).join(", ").slice(0, 400)}.`;
+            else if (print && print !== (await pageFingerprint(page))) result = "Hovering changed the page (a tooltip or extra detail).";
             break;
           }
           case "type": {

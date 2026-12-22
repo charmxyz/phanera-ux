@@ -153,9 +153,10 @@ export const browserAgentPrompt = {
             "Choose exactly ONE next action. Reference elements by their [ref] number.",
             `You have at most ${input.maxActions} actions. Finish as soon as you can answer the task with evidence, or give up if you are genuinely stuck — that is a valid, useful result.`,
           ]),
-      "Some menus and dropdowns open on hover, not on click: if clicking one shows nothing, use the hover action on it, then pick the item you want.",
+      "Some things only appear on hover: menus, tooltips, buttons on cards, rows and images. Hover controls marked 'more appears on hover', and anything a person would naturally hover, such as a menu name or a product card. What appeared stays open for your next action, so pick from it straight away.",
+      "Always prefer an element's [ref]. If something you can clearly see in the screenshot isn't in the list, click or hover it by its position instead: set element_ref to null and point to its centre in screenshot pixels. You can't type this way; click the box first and see if it appears in the list.",
       "Image buttons and badges (app store badges, logos, icons) appear in the element list under their image's text. A link shown with an address (→ https://...) works and goes there, even to another site you may not visit. Don't report it as missing, unclickable or broken.",
-      "Checkboxes, switches and fields show their state in brackets, such as (not checked, required). Before sending a form, tick what it requires. If you can see a control that isn't in the list, click its label or text instead, and say the test couldn't reach it rather than calling the site broken.",
+      "Checkboxes, switches and fields show their state in brackets, such as (not checked, required). Before sending a form, tick what it requires. If you can't reach a control you can see, say the test couldn't reach it rather than calling the site broken.",
       "Your previous actions include what you noted on each page. That is your memory: trust it, and don't reopen a page or popup to re-read something you already noted.",
       ...(input.custom
         ? [

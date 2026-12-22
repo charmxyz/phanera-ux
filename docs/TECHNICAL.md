@@ -230,11 +230,13 @@ Dialogs are auto-dismissed.
 
 **Loop** (up to `maxActionsPerPersona`, within `maxDurationMsPerPersona`):
 
-1. **Snapshot** (bounded 15 s): tags up to 150 visible interactive elements (`a[href]`, buttons, inputs, selects, textareas, `summary`, ARIA roles, `[onclick]`) with `data-phanera-ref`, and captures their tag, role, accessible text, href and whether they are in view, plus ~3,500 chars of visible text and the title.
+1. **Snapshot** (bounded 15 s, [page-controls.ts](../src/lib/agents/page-controls.ts)): numbers up to 150 controls, on-screen ones first. Covers standard controls, ARIA roles, anything that starts showing a hand cursor, and areas whose CSS reveals something on hover, including inside open web components. Each gets its name, state (checked, required, contains…, more appears on hover) and href, plus ~3,500 chars of visible text and the title. Not covered: embedded frames, closed web components, and script-only controls with no hand cursor.
 2. **Screenshot** (JPEG q60, bounded 10–12 s).
 3. **Decide** (Claude, bounded 75 s per attempt, 1 retry, abortable): the model receives the screenshot, URL, title, its action history and the element list, and returns `AgentStepSchema`: `observation`, `reasoning`, `action`, `element_ref`, `value`, `progress_note`, `final_report`. The persona prompt gives it the shared test goal, its motivation and behaviour, the action budget and safety rules.
 4. **Act.** Actions: `click`, `type`, `select`, `scroll_down`, `scroll_up`, `go_back`, `navigate` (same-site only), `finish`, `give_up`.
    - **Robust click.** Re-resolves the element if the site re-rendered (falls back from the ref to role + accessible name, then visible text). Tries a normal click; if that fails, checks what covers the element's centre. If something covers it, the cover is reported ("a visitor clicking it would hit that instead") and the element is clicked directly. Otherwise it tries a forced click, then a DOM click, then (for links) opening the href.
+   - **Spot click.** If the persona sees something that isn't listed, it gives a point on the screenshot instead. `controlAt` finds what is there (a known control if there is one) and the same checks run on it: final actions such as "Pay now", forms, other sites. Embedded pages are never operated.
+   - **Hover.** The result lists what appeared, and the pointer stays put so the next step can use it.
    - After a click it compares a page fingerprint (URL, text length, open/expanded elements). "Clicked, but nothing on the page visibly changed" is recorded as a real UX signal.
    - Failures of the automation itself are prefixed `Agent tooling:` so they are never mistaken for website defects.
 5. **Record** (bounded 20 s): screenshot uploaded to Storage at `evidence/<user_id>/<session_id>/<step>.jpg` (every step on Startup, key steps on Free: step 0, URL changes, errors, finish), and a `session_events` row inserted.
@@ -432,7 +434,7 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
   - *Storage:* AES-256-GCM in `tests.configuration.custom.data`, bound to the user id. Key: `CUSTOM_INSTRUCTIONS_KEY`, or derived from the service-role key (the web app and worker must share it). Deleted when the worker starts the test; a sweep clears tests stopped before starting. Re-tests of these tests are refused.
   - *Clicks:* sign-up, login and message forms go through, at most 5 per persona. Card forms, "Pay", "Delete" and similar never do, and addresses that delete or pay are never opened.
   - *If the AI is talked round anyway:* it has no tools beyond the browser actions, and the site lock, private-network block and egress proxy are enforced in code.
-  - *Test it:* `npm run smoke:clicks` and `npm run smoke:custom` (add `-- --claude` for real attack prompts and a full login).
+  - *Test it:* `npm run smoke:clicks`, `npm run smoke:controls` and `npm run smoke:custom` (add `-- --claude` for real attack prompts and a full login).
 - **Prompt injection:** scraped content is always marked as untrusted data.
 - **Least privilege:** browser clients use the anon key with read-only RLS. The service-role key exists only in server code (`server-only` imports make leaking it into a client bundle a build error).
 - **Webhooks** are verified (Stripe signature; PayPal postback verification), and entitlement is always taken from a fresh provider read, never from the webhook body or URL parameters alone.

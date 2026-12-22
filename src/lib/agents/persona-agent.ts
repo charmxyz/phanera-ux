@@ -52,7 +52,11 @@ export type AgentRunResult = {
   screenshots: { step: number; path: string; jpeg: Buffer }[];
 };
 
-type Element = { ref: number; tag: string; role: string; text: string; href: string | null; newTab: boolean; type: string | null; inView: boolean };
+type Element = { ref: number; tag: string; role: string; text: string; href: string | null; newTab: boolean; type: string | null; inView: boolean;
+  /** What the control is set to: "checked", "not checked", "required", "contains …". */
+  state?: string;
+  /** A real checkbox or radio hidden behind a styled one; clicked through the page, not the mouse. */
+  concealed?: boolean };
 
 const DEVICES = {
   desktop: { viewport: { width: 1366, height: 860 }, isMobile: false, hasTouch: false, userAgent: undefined },
@@ -70,13 +74,28 @@ export async function snapshot(page: Page): Promise<{ elements: Element[]; text:
   return page.evaluate(() => {
     document.querySelectorAll("[data-phanera-ref]").forEach((el) => el.removeAttribute("data-phanera-ref"));
     const sel =
-      'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=menuitem], [onclick]';
+      'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=checkbox], [role=radio], [role=switch], [role=combobox], [role=option], [role=textbox], [role=searchbox], [role=slider], [role=spinbutton], [contenteditable=true], [contenteditable=""], [onclick]';
     const out: Element[] = [];
     let ref = 1;
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
-      if (r.width < 2 || r.height < 2 || style.visibility === "hidden" || style.display === "none") continue;
+      const input = el as HTMLInputElement;
+      const native = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+      const labels = Array.from(input.labels ?? []);
+      const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(input.type);
+      let concealed = false;
+      if (r.width < 2 || r.height < 2 || style.visibility === "hidden" || style.display === "none" || (tick && style.opacity === "0")) {
+        // Styled checkboxes hide the real one and draw their own: list it if its label is visible.
+        // aria-hidden means a proper role=checkbox stands in for it, and that is listed instead.
+        const shown = tick && el.getAttribute("aria-hidden") !== "true" ? labels.find((l) => l.getBoundingClientRect().height > 2 && getComputedStyle(l).visibility !== "hidden") : undefined;
+        if (!shown) continue;
+        r = shown.getBoundingClientRect();
+        concealed = true;
+      }
+      // A custom checkbox can leave its label pointing at the hidden input next to it.
+      const near = [el.previousElementSibling, el.nextElementSibling].flatMap((s) => (s instanceof HTMLInputElement ? Array.from(s.labels ?? []) : []));
+      const label = (labels.length ? labels : /^(checkbox|radio|switch)$/.test(el.getAttribute("role") || "") ? near : []).map((l) => l.innerText).join(" ").trim();
       // Image-only links and buttons (store badges, logos, icons) have no innerText: name them
       // the way a screen reader would, or they vanish from the list and get reported as unclickable.
       const labelledBy = (el.getAttribute("aria-labelledby") || "")
@@ -86,17 +105,27 @@ export async function snapshot(page: Page): Promise<{ elements: Element[]; text:
       const imageName = Array.from(el.querySelectorAll("img[alt], [role=img][aria-label], svg title"))
         .map((n) => n.getAttribute("alt") || n.getAttribute("aria-label") || n.textContent || "")
         .join(" ");
-      const text = (el.getAttribute("aria-label") || labelledBy || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el.getAttribute("type") === "password" ? "" : (el as HTMLInputElement).value) || "")
+      const text = (el.getAttribute("aria-label") || labelledBy.trim() || label || el.innerText || imageName || (el as HTMLInputElement).placeholder || el.getAttribute("title") || (el.getAttribute("type") === "password" ? "" : (el as HTMLInputElement).value) || "")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 80);
-      if (!text && el.tagName !== "INPUT" && el.tagName !== "SELECT" && el.tagName !== "TEXTAREA") continue;
+      const role = el.getAttribute("role") || "";
+      if (!text && !native && !/^(checkbox|radio|switch|combobox|textbox|searchbox|slider|spinbutton)$/.test(role) && !el.isContentEditable) continue;
+      const state: string[] = [];
+      const on = tick ? String(input.checked) : el.getAttribute("aria-checked");
+      if (on) state.push(on === "true" ? "checked" : on === "mixed" ? "partly checked" : "not checked");
+      if ((native && input.required) || el.getAttribute("aria-required") === "true") state.push("required");
+      if (el.tagName === "SELECT") state.push(`selected: ${((el as unknown as HTMLSelectElement).selectedOptions[0]?.text ?? "").slice(0, 40)}`);
+      else if (native && !tick && !/^(submit|button|reset|image|file)$/.test(input.type) && input.value) state.push(input.type === "password" ? "filled in" : `contains: ${input.value.slice(0, 40)}`);
+      if ((native && input.disabled) || el.getAttribute("aria-disabled") === "true") state.push("disabled");
       el.setAttribute("data-phanera-ref", String(ref));
       out.push({
         ref,
         tag: el.tagName.toLowerCase(),
-        role: el.getAttribute("role") || "",
+        role,
         text,
+        state: state.join(", ") || undefined,
+        concealed: concealed || undefined,
         href: el instanceof HTMLAnchorElement ? el.href : null,
         newTab: el instanceof HTMLAnchorElement && el.target === "_blank",
         type: el.getAttribute("type"),
@@ -138,7 +167,7 @@ const pageFingerprint = (page: Page) =>
       const text = document.body.innerText;
       let h = 0;
       for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-      return `${location.href}|${h}|${document.body.scrollHeight}|${document.querySelectorAll("[aria-expanded=true],[open]").length}`;
+      return `${location.href}|${h}|${document.body.scrollHeight}|${document.querySelectorAll("[aria-expanded=true],[open]").length}|${document.querySelectorAll(":checked,[aria-checked=true],[aria-selected=true],[aria-pressed=true]").length}`;
     })
     .catch(() => "");
 
@@ -224,7 +253,8 @@ export async function robustClick(page: Page, el: Element, allowedDomain: string
   const onPopup = (p: Page) => (popup = p);
   page.on("popup", onPopup);
   try {
-    await loc.click({ timeout: 4000 });
+    if (el.concealed) await domClick();
+    else await loc.click({ timeout: 4000 });
     used = "click";
   } catch {
     cover = await coveredBy(loc);
@@ -364,7 +394,7 @@ function describeElements(elements: Element[]) {
   const inView = elements.filter((e) => e.inView);
   const rest = elements.filter((e) => !e.inView).slice(0, 60);
   const fmt = (e: Element) =>
-    `[${e.ref}] <${e.tag}${e.type ? ` type=${e.type}` : ""}${e.role ? ` role=${e.role}` : ""}> ${e.text}${e.href ? ` → ${e.href}` : ""}${e.newTab ? " (new tab)" : ""}`;
+    `[${e.ref}] <${e.tag}${e.type ? ` type=${e.type}` : ""}${e.role ? ` role=${e.role}` : ""}> ${e.text || "(no label)"}${e.state ? ` (${e.state})` : ""}${e.href ? ` → ${e.href}` : ""}${e.newTab ? " (new tab)" : ""}`;
   return `In viewport:\n${inView.map(fmt).join("\n") || "(none)"}\n\nElsewhere on page:\n${rest.map(fmt).join("\n") || "(none)"}`;
 }
 

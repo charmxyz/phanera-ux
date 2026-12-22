@@ -22,6 +22,15 @@ const HOME = [
   `<button onclick="document.body.append('changed')">Plain button</button>`,
 ].join("\n");
 
+/** Every common way sites build a checkbox: each must be listed by its label, and clicking must tick it. */
+const TICKS: [kind: string, html: string][] = [
+  ["native", `<input type="checkbox" id="t"><label for="t">I agree to the <a href="/terms">Terms</a></label>`],
+  ["wrapped", `<label><input type="checkbox">I agree to the <a href="/terms">Terms</a></label>`],
+  ["hidden behind a styled box", `<label><input type="checkbox" style="position:absolute;opacity:0;width:0;height:0"><i style="display:inline-block;width:16px;height:16px;border:1px solid"></i>I agree to the <a href="/terms">Terms</a></label>`],
+  ["role=checkbox with a hidden input", `<span role="checkbox" tabindex="0" aria-checked="false" style="display:inline-block;width:16px;height:16px;border:1px solid" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')"></span><input id="t" type="checkbox" aria-hidden="true" style="position:fixed;width:1px;height:1px"><label for="t">I agree to the Terms</label>`],
+  ["role=switch", `<button role="switch" aria-checked="false" aria-label="I agree to the Terms" onclick="this.setAttribute('aria-checked','true')"></button>`],
+];
+
 const CASES: [label: string, sent: string | null, endsAt: string, note: RegExp | null][] = [
   ["Try a demo resort", "/demo", "/done", null],
   ["Slow demo", "/slow-demo", "/done", null],
@@ -72,6 +81,18 @@ async function main() {
     if (!ok) failed++;
     console.log(ok ? "ok  " : "FAIL", label, "| sent:", seen || "-", "| at:", page.url(), "|", got.note ?? "-");
     await context.close();
+  }));
+  await Promise.all(TICKS.map(async ([kind, html]) => {
+    const page = await (await browser.newContext()).newPage();
+    await page.setContent(`${html}<label for="n">Full name</label><input id="n" required>`);
+    const find = async () => (await snapshot(page)).elements.filter((e) => e.text.startsWith("I agree to the Terms"));
+    const before = await find();
+    const name = (await snapshot(page)).elements.find((e) => e.text === "Full name");
+    const { note } = before[0] ? await robustClick(page, before[0], "shop.example") : { note: "NOT LISTED" };
+    const after = await find();
+    const ok = before.length === 1 && before[0].state === "not checked" && after[0]?.state === "checked" && note === null && name?.state === "required";
+    if (!ok) failed++;
+    console.log(ok ? "ok  " : "FAIL", "checkbox:", kind, "|", before.map((e) => e.state).join(), "→", after.map((e) => e.state).join(), "|", note ?? "-");
   }));
   await browser.close();
   server.close();

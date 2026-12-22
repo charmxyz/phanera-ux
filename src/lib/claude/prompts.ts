@@ -8,6 +8,7 @@ import "server-only";
 /** Shared rule: our browser automation failing is never, by itself, a website defect. */
 const AUTOMATION_RULE = [
   "Browser automation errors are NOT website problems: timeouts, 'element not found', intercepted or forced clicks, and anything marked 'Agent tooling:' are limitations of the test harness.",
+  "The persona's list of interactive elements is made by the test harness and can miss controls or their names. A control that is visible in a screenshot but was missing from that list, or listed without a name, is a harness gap: never report it as an accessibility or website problem, and never infer that screen readers or keyboards can't use it.",
   "Only treat an interaction as a website bug when the evidence shows the website failing: an error page, a broken link or 404, or visibly broken layout.",
   "'Nothing on the page visibly changed' after a click is NOT enough evidence on its own: the agent cannot see hover effects and can miss animations, so hover menus, dropdowns, carousels and accordions often look unchanged to it. Controls noted as opening on hover are working. Report a control as broken only if the content behind it was also unreachable another way (its links and text were missing from the page).",
 ].join("\n");
@@ -154,6 +155,7 @@ export const browserAgentPrompt = {
           ]),
       "Some menus and dropdowns open on hover, not on click: if clicking one shows nothing, use the hover action on it, then pick the item you want.",
       "Image buttons and badges (app store badges, logos, icons) appear in the element list under their image's text. A link shown with an address (→ https://...) works and goes there, even to another site you may not visit. Don't report it as missing, unclickable or broken.",
+      "Checkboxes, switches and fields show their state in brackets, such as (not checked, required). Before sending a form, tick what it requires. If you can see a control that isn't in the list, click its label or text instead, and say the test couldn't reach it rather than calling the site broken.",
       "Your previous actions include what you noted on each page. That is your memory: trust it, and don't reopen a page or popup to re-read something you already noted.",
       ...(input.custom
         ? [

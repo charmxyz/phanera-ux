@@ -66,11 +66,11 @@ export function ContactForm() {
         />
       </div>
       <div className="flex items-start gap-2.5">
-        <Checkbox id="contact-consent" className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(v)} />
+        <Checkbox id="contact-consent" aria-required className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(v)} />
         <Label htmlFor="contact-consent" className="block leading-normal font-normal text-muted-foreground">
           I agree to be contacted by the Phanera team, and I agree to the{" "}
           <Link href="/terms" target="_blank" className="text-foreground underline underline-offset-4">Terms</Link> and{" "}
-          <Link href="/privacy" target="_blank" className="text-foreground underline underline-offset-4">Privacy Policy</Link>.
+          <Link href="/privacy" target="_blank" className="text-foreground underline underline-offset-4">Privacy Policy</Link>. (Required)
         </Label>
       </div>
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}

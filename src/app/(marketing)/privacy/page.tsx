@@ -38,7 +38,7 @@ export default function Page() {
             as a username, can appear in screenshots and reports.
           </li>
           <li><strong>API keys:</strong> the name you give each key. We store only a one-way hash of the key itself, so we cannot read it back.</li>
-          <li><strong>Messages:</strong> anything you send us by email.</li>
+          <li><strong>Messages:</strong> anything you send us by email or through our contact form, with the name and email address you give.</li>
         </ul>
         <h3>Information created when you use Phanera</h3>
         <ul>

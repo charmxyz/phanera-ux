@@ -1,5 +1,5 @@
 import type { SculptureName } from "@/components/voxel/sculptures";
-import { CONTACT_EMAIL, GITHUB_URL } from "@/lib/contact";
+import { GITHUB_URL } from "@/lib/contact";
 import { SOLUTIONS, solutionsOf } from "@/lib/solutions";
 
 export type NavIcon = "personas" | "tests" | "findings" | "journeys" | "replays" | "ai" | "retest" | "report" | "api" | "jira" | "server" | "github" | "book" | "template" | "file";
@@ -143,7 +143,7 @@ export const FOOTER_COLUMNS: { title: string; items: NavItem[] }[] = [
     title: "Company",
     items: [
       { href: "/company", label: "About" },
-      { href: `mailto:${CONTACT_EMAIL}`, label: "Contact", external: true },
+      { href: "/contact", label: "Contact" },
       { href: "/login", label: "Log in" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },

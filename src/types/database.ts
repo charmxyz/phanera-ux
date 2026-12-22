@@ -205,6 +205,15 @@ export type ApiRequestRow = {
   user_agent: string | null;
 };
 
+export type ContactMessageRow = {
+  id: string;
+  created_at: string;
+  full_name: string;
+  email: string;
+  message: string;
+  consent_to_contact: boolean;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -224,6 +233,7 @@ export type Database = {
       pending_auth_intents: Table<PendingIntentRow, "normalized_url" | "state_token_hash" | "expires_at">;
       api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
       api_requests: Table<ApiRequestRow, "method" | "path" | "status">;
+      contact_messages: Table<ContactMessageRow, "full_name" | "email" | "message" | "consent_to_contact">;
     };
     Views: { [_ in never]: never };
     Functions: {

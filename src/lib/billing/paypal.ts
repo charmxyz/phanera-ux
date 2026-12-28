@@ -1,5 +1,6 @@
 import "server-only";
 import { env } from "@/lib/env";
+import { addMonths } from "@/lib/usage/plans";
 import { applySubscription } from "./sync";
 
 /** Minimal PayPal REST client (Subscriptions + webhook verification). */
@@ -90,7 +91,7 @@ export async function syncPaypalSubscription(id: string, expectUserId?: string) 
   if (expectUserId && sub.custom_id !== expectUserId) throw new Error("This PayPal subscription belongs to a different account.");
   const last = sub.billing_info?.last_payment?.time;
   // Cancelled subscriptions drop next_billing_time; access then runs a month from the last payment.
-  const next = sub.billing_info?.next_billing_time ?? (sub.status === "CANCELLED" && last ? addMonth(last) : undefined);
+  const next = sub.billing_info?.next_billing_time ?? (sub.status === "CANCELLED" && last ? addMonths(new Date(last), 1) : undefined);
   const result = await applySubscription({
     provider: "paypal",
     subscriptionId: sub.id,
@@ -103,12 +104,6 @@ export async function syncPaypalSubscription(id: string, expectUserId?: string) 
     cancelAtPeriodEnd: sub.status === "CANCELLED",
   });
   return { status: sub.status, result };
-}
-
-function addMonth(iso: string) {
-  const d = new Date(iso);
-  d.setUTCMonth(d.getUTCMonth() + 1);
-  return d.toISOString();
 }
 
 /** Verifies a webhook with PayPal (postback verification). */

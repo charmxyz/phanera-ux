@@ -187,7 +187,7 @@ export default function Page() {
   "tests": { "used": 4, "allowance": 10, "remaining": 6, "period": "month" }
 }`}</Code>
         <p>
-          <code>period</code> is <code>month</code> on paid plans and <code>lifetime</code> on Free.
+          <code>period</code> is <code>month</code> on paid plans (starting from the day you subscribed) and <code>lifetime</code> on Free.
         </p>
 
         <h2 id="websites">Websites</h2>

@@ -1,19 +1,17 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BILLING_COLUMNS, effectivePlan, planLimits } from "./plans";
+import { BILLING_COLUMNS, effectivePlan, planLimits, usagePeriod } from "./plans";
 
 export async function getUsageSummary(userId: string) {
   const db = createAdminClient();
   const { data: profile } = await db.from("profiles").select(BILLING_COLUMNS).eq("id", userId).single();
   const plan = effectivePlan(profile);
   const limits = planLimits(plan);
-  const monthStart = new Date();
-  monthStart.setUTCDate(1);
-  monthStart.setUTCHours(0, 0, 0, 0);
   const monthly = limits.monthlyTestRuns != null;
+  const { start: periodStart, end: periodEnd } = usagePeriod(profile);
 
   let q = db.from("usage").select("quantity").eq("user_id", userId).eq("usage_type", "test_run");
-  if (monthly) q = q.gte("created_at", monthStart.toISOString());
+  if (monthly) q = q.gte("created_at", periodStart.toISOString());
   const [{ data }, topups] = await Promise.all([q, db.from("topup_credits").select("quantity, created_at").eq("user_id", userId)]);
   // Rows with a negative quantity are manual credits (extra tests granted to an account),
   // so they raise the allowance instead of lowering the used count.
@@ -28,7 +26,7 @@ export async function getUsageSummary(userId: string) {
   const topupSum = rows.reduce((a, r) => a + r.quantity, 0);
   const topupBalance = Math.max(0, topupSum);
   const topupUsed = rows
-    .filter((r) => r.quantity < 0 && (!monthly || new Date(r.created_at) >= monthStart))
+    .filter((r) => r.quantity < 0 && (!monthly || new Date(r.created_at) >= periodStart))
     .reduce((a, r) => a - r.quantity, 0);
 
   return {
@@ -47,6 +45,8 @@ export async function getUsageSummary(userId: string) {
     planOverdrawn: planUsed > planAllowance,
     /** More top-up credits spent than bought: likewise. */
     topupOverdrawn: topupSum < 0,
+    /** When the monthly allowance resets. Null on Free (lifetime) and when the plan is ending instead. */
+    resetsAt: monthly && !profile?.cancel_at_period_end ? periodEnd.toISOString() : null,
     period: limits.lifetimeTestRuns != null ? ("lifetime" as const) : ("month" as const),
   };
 }

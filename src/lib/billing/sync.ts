@@ -29,8 +29,11 @@ export async function applySubscription(s: SubscriptionState): Promise<"updated"
   if (!profile && s.userId) {
     const { data } = await db.from("profiles").select("*").eq("id", s.userId).maybeSingle();
     // Never let a different, older subscription overwrite one that is currently live,
-    // and never touch manually granted (comp) accounts.
-    if (data && data.billing_provider !== "comp" && !(data.subscription_id && LIVE.has(data.subscription_status ?? ""))) profile = data;
+    // and never touch manually granted (comp) accounts. A live subscription that is set to end
+    // does give way to a new one that renews: that's the user resubscribing.
+    const live = Boolean(data?.subscription_id && LIVE.has(data.subscription_status ?? ""));
+    const resubscribed = Boolean(data?.cancel_at_period_end && s.entitled && !s.cancelAtPeriodEnd);
+    if (data && data.billing_provider !== "comp" && (!live || resubscribed)) profile = data;
   }
   if (!profile || profile.billing_provider === "comp") return "ignored";
 

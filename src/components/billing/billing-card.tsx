@@ -37,7 +37,7 @@ export function BillingCard({
   profile, plan, usage, notice, stripeEnabled, paypalEnabled, topupPacks, openTopup,
 }: {
   profile: ProfileRow; plan: PlanId; notice?: string; stripeEnabled: boolean; paypalEnabled: boolean;
-  usage: { used: number; remaining: number; allowance: number; topupBalance: number; period: "lifetime" | "month" };
+  usage: { used: number; remaining: number; allowance: number; topupBalance: number; period: "lifetime" | "month"; resetsAt: string | null };
   /** Packs whose Stripe Price is configured. */
   topupPacks: CreditPackId[];
   /** Open the top-up popup on load (links from "out of credits" messages). */
@@ -81,6 +81,7 @@ export function BillingCard({
             <span className="font-mono">{usage.remaining} of {usage.allowance} left{usage.period === "month" ? " this month" : ""}</span>
           </div>
           <Progress value={usage.allowance ? (usage.used / usage.allowance) * 100 : 0} className="h-1.5" />
+          {usage.resetsAt && <p className="text-xs text-muted-foreground">Resets on {formatDate(usage.resetsAt).split(",")[0]}.</p>}
           {usage.topupBalance > 0 && <p className="text-xs text-muted-foreground">Includes {usage.topupBalance} top-up credits, which never expire.</p>}
         </div>
 

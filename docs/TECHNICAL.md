@@ -380,7 +380,7 @@ Migrations in [supabase/migrations](../supabase/migrations), applied in filename
 
 | Limit | Free | Startup (£25/month) |
 |---|---|---|
-| Test runs | 5 lifetime | 10 per calendar month |
+| Test runs | 5 lifetime | 10 per billing month |
 | Personas per test | 3 | 10 |
 | Pages per discovery scan | 10 | 50 |
 | Actions per persona | 8 | 30 (20 when exploring) |
@@ -388,7 +388,16 @@ Migrations in [supabase/migrations](../supabase/migrations), applied in filename
 | Screenshots | Key steps | Every step |
 | Discovery scans per day | 10 | 40 |
 
-`effectivePlan(profile)` decides entitlement at read time: `comp` accounts are always Startup. Paid accounts lose access after `current_period_end` (immediately if cancelled; with a 3-day grace for late renewals). Usage is counted from the `usage` ledger (lifetime for Free, current month for Startup).
+`effectivePlan(profile)` decides entitlement at read time: `comp` accounts are always Startup. Paid accounts lose access after `current_period_end` (immediately if cancelled; with a 3-day grace for late renewals). Usage is counted from the `usage` ledger (lifetime for Free, current billing month for Startup).
+
+**When Startup tests reset.** `usagePeriod(profile)` returns the month being counted. It runs from one month before `current_period_end` to `current_period_end`, so it follows the subscription rather than the 1st:
+
+- Subscribing starts a fresh allowance of 10. Free tests used earlier don't count against it.
+- Each renewal moves `current_period_end` forward, which resets the allowance. Unused tests don't roll over.
+- Cancelling changes nothing until `current_period_end`: the user keeps Startup and their remaining tests, then drops to Free.
+- Resubscribing before then starts a new subscription, with a new month and a fresh allowance.
+- `comp` accounts have no billing date, so they reset on the 1st (UTC).
+- The start is worked out, not stored. For subscriptions that began on the 29th to 31st, it can be up to 3 days early in months after a short one.
 
 ### Stripe ([src/lib/billing/stripe.ts](../src/lib/billing/stripe.ts))
 
@@ -408,7 +417,7 @@ Migrations in [supabase/migrations](../supabase/migrations), applied in filename
 
 ### Provider-neutral sync ([src/lib/billing/sync.ts](../src/lib/billing/sync.ts))
 
-`applySubscription` maps either provider's state onto the profile. It matches by `subscription_id` first, then by the user ID stored on the subscription. It never overwrites a different live subscription or a `comp` account.
+`applySubscription` maps either provider's state onto the profile. It matches by `subscription_id` first, then by the user ID stored on the subscription. It never overwrites a `comp` account or a different live subscription, unless that one is set to end and the new one renews (a resubscribe).
 
 ### Complimentary access
 

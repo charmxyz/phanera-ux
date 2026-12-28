@@ -535,7 +535,75 @@ function key(g: Grid) {
   blob(g, [0.44, -1.34, 0], [0.34, 0.12, 0.11], m(0.15), { p: 10 });
 }
 
+/** A round labyrinth lying toward the viewer: ring walls with gaps and a few spokes (vs Maze). */
+function labyrinth(g: Grid) {
+  const tilt = 0.95;
+  const at = (r: number, a: number, h: number): Vec3 => {
+    const x = r * Math.cos(a), y = r * Math.sin(a);
+    return [x, y * Math.sin(tilt) + h * Math.cos(tilt), -y * Math.cos(tilt) + h * Math.sin(tilt)];
+  };
+  const wall = (f: (u: number) => [number, number], order: number) => surface(g, (u, v) => { const [r, a] = f(u); return at(r, a, v * 0.34); }, { layers: 2, mark: () => m(order) });
+  const rings: [number, number][] = [[0.4, 1.2], [0.75, 4.4], [1.1, 2.3], [1.45, 5.2]];
+  rings.forEach(([r, gap], i) => {
+    const open = 0.32 / r;
+    wall((u) => [r, gap + open / 2 + u * (TAU - open)], 0.2 + 0.25 * i);
+  });
+  for (const [r0, r1, a] of [[0.4, 0.75, 0.3], [0.75, 1.1, 3.4], [0.75, 1.1, 5.6], [1.1, 1.45, 1.4], [1.1, 1.45, 4.3]]) wall((u) => [lerp(r0, r1, u), a], 0.5);
+  blob(g, at(0, 0, 0.12), [0.13, 0.13, 0.13], m(1));
+}
+
+/** Many small bodies turning in one vortex (vs Swarm). */
+function flock(g: Grid) {
+  const rnd = mulberry32(11);
+  const N = 170;
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N;
+    const a = i * GOLDEN;
+    const y = lerp(-1.35, 1.35, t);
+    const r = (0.3 + 0.95 * Math.pow(t, 0.8)) * (0.72 + 0.4 * rnd());
+    const s = 0.065 + 0.045 * rnd();
+    blob(g, [r * Math.cos(a), y + 0.16 * (rnd() - 0.5), r * Math.sin(a)], [s * 1.7, s, s], m(t), { rotY: -a - Math.PI / 2 });
+  }
+}
+
+/** A pair of balance scales (vs Uxia). */
+function scales(g: Grid) {
+  blob(g, [0, -1.4, 0], [0.62, 0.1, 0.4], m(0), { p: 6 });
+  sweep(g, line([0, -1.35, 0], [0, 1.15, 0]), (t) => lerp(0.13, 0.08, t), { mark: (t) => m(0.1 + 0.4 * t) });
+  blob(g, [0, 1.2, 0], [0.15, 0.15, 0.15], m(0.6));
+  const L: Vec3 = [-1.2, 0.85, 0], R: Vec3 = [1.2, 1.15, 0];
+  sweep(g, line(L, R), () => 0.075, { mark: () => m(0.7) });
+  for (const e of [L, R]) {
+    const pan: Vec3 = [e[0], e[1] - 1.2, 0];
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI / 2 + (k * TAU) / 3;
+      sweep(g, line(e, add(pan, [0.48 * Math.cos(a), 0, 0.48 * Math.sin(a)])), () => 0.025, { mark: () => m(0.8) });
+    }
+    surface(g, (u, v) => add(pan, [0.54 * v * Math.cos(u * TAU), -0.24 * (1 - v * v), 0.54 * v * Math.sin(u * TAU)]), { layers: 2, mark: () => m(0.95) });
+  }
+}
+
+/** A chess pawn: a stand-in for a person (vs Synthetic Users). */
+function pawn(g: Grid) {
+  blob(g, [0, -1.35, 0], [0.82, 0.17, 0.82], m(0), { p: 5 });
+  blob(g, [0, -1.08, 0], [0.64, 0.15, 0.64], m(0.1));
+  sweep(g, (t) => [0, lerp(-1.05, 0.42, t), 0], (t) => 0.2 + 0.36 * Math.pow(1 - t, 2.2), { mark: (t) => m(0.15 + 0.5 * t) });
+  blob(g, [0, 0.45, 0], [0.45, 0.09, 0.45], m(0.7));
+  blob(g, [0, 0.98, 0], [0.5, 0.5, 0.5], m(1));
+}
+
+/** An hourglass with sand running through: waiting for sessions (vs UserTesting). */
+function hourglass(g: Grid) {
+  for (const y of [-1.45, 1.45]) blob(g, [0, y, 0], [0.88, 0.12, 0.88], m(y < 0 ? 0 : 1), { p: 6 });
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + (k * TAU) / 4;
+    sweep(g, line([0.76 * Math.cos(a), -1.4, 0.76 * Math.sin(a)], [0.76 * Math.cos(a), 1.4, 0.76 * Math.sin(a)]), () => 0.06, { mark: (t) => m(t) });
+  }
+  sweep(g, (t) => [0, lerp(-1.35, 1.35, t), 0], (t) => 0.07 + 0.5 * Math.pow(Math.abs(Math.sin(Math.PI * (t - 0.5))), 0.9) * Math.sqrt(Math.max(0.35, 1 - Math.pow(Math.abs(2 * t - 1), 8))), { mark: (t) => m(0.1 + 0.8 * t) });
+}
+
 export const ART_BUILDERS = {
   cinquefoil, borromean, mobius, helix, slinky, tower, scallop, succulent, pinecone, mushroom, cactus, coral, fern,
   ginkgo, jellyfish, wave, honeycomb, geodesic, arch, mountain, stair, acorn, conifer, balloon, lens, rocket, key,
+  labyrinth, flock, scales, pawn, hourglass,
 };

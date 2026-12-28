@@ -11,6 +11,7 @@ const ALL = [
   "knot", "shell", "butterfly", "bonsai", "orbit", "cairn", "crystal", "ripple", "dandelion",
   "cinquefoil", "borromean", "mobius", "helix", "slinky", "tower", "scallop", "succulent", "pinecone", "mushroom", "cactus", "coral", "fern",
   "ginkgo", "jellyfish", "wave", "honeycomb", "geodesic", "arch", "mountain", "stair", "acorn", "conifer", "balloon", "lens", "rocket", "key",
+  "labyrinth", "flock", "scales", "pawn", "hourglass",
 ];
 const NAMES = ALL.filter((n) => !only.length || only.includes(n));
 

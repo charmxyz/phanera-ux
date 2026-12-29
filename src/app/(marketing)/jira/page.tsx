@@ -32,7 +32,7 @@ export default function Page() {
         <p>A Jira admin does this once for the whole site.</p>
         <ol>
           <li>
-            Ask for API access: <a href="mailto:saffan@phanera.com?subject=Phanera%20API%20access">email saffan@phanera.com</a>, or use{" "}
+            Ask for API access: <a href="mailto:support@phanera.com?subject=Phanera%20API%20access">email support@phanera.com</a>, or use{" "}
             <strong>Request API access</strong> in Phanera&apos;s <strong>Settings</strong>.
           </li>
           <li>Once it&apos;s on, open <strong>Settings → API keys</strong> in Phanera and create a key.</li>

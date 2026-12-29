@@ -14,7 +14,7 @@ const KEY_PREFIX = "phn_";
 const MAX_ACTIVE_KEYS = 10;
 
 /** Where people ask for API access. */
-export const API_ACCESS_EMAIL = "saffan@phanera.com";
+export const API_ACCESS_EMAIL = "support@phanera.com";
 
 /** True when the account may create API keys (API access is on request). */
 export async function hasApiAccess(userId: string): Promise<boolean> {

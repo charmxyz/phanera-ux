@@ -9,7 +9,7 @@ import { getOptionalUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/intents";
 import { AntAvatar } from "@/components/ants/pixel-ant";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: "Log in", robots: { index: false, follow: true } };
 
 const ERRORS: Record<string, string> = {
   link: "That sign-in link is invalid or has expired. Request a new one below.",

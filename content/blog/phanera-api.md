@@ -1,6 +1,6 @@
 ---
 title: "The Phanera API Is Here"
-description: "Run AI usability tests from your own code. The Phanera REST API adds websites, starts tests with AI personas, returns findings and re-tests fixes, from CI, scripts or internal tools."
+description: "Run AI usability tests from your own code. The Phanera REST API starts tests with AI personas, returns findings and re-tests fixes from CI or scripts."
 date: 2026-12-11
 keyword: "usability testing API"
 ---

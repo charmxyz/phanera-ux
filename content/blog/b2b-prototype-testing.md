@@ -1,6 +1,6 @@
 ---
 title: "Testing a B2B Prototype When You Can't Get Time With Your Users"
-description: "How domain-expert founders building specialist B2B software can test a prototype with AI personas when site managers, compliance officers and other busy users are hard to recruit. Persona template, realistic tasks, a re-test loop and a worked example."
+description: "How to test a B2B prototype with AI personas when your real users are hard to recruit: a persona template, realistic tasks, a re-test loop and an example."
 date: 2026-12-03
 keyword: "b2b prototype testing"
 readingTime: 11

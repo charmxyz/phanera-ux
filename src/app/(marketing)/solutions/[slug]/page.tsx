@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FinalCTA } from "@/components/landing/sections";
-import {
-  SolutionCapabilities, SolutionCode, SolutionDemo, SolutionFAQ, SolutionHero, SolutionRelated, SolutionShift, SolutionSteps, SolutionTasks,
-} from "@/components/landing/solution-sections";
-import { SITE_URL } from "@/lib/blog";
+import { SolutionCapabilities, SolutionCode, SolutionFlow, SolutionHero, SolutionShift } from "@/components/landing/solution-sections";
+import { FeaturedResources, SiteCTA, SiteFAQ } from "@/components/landing/site/site-sections";
+import { brandedTitle, SITE_URL } from "@/lib/blog";
 import { SOLUTIONS, getSolution } from "@/lib/solutions";
 
 export function generateStaticParams() {
@@ -16,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/solutions/[slug]"
   const s = getSolution(slug);
   if (!s) return {};
   return {
-    title: { absolute: `${s.meta.title} | Phanera` },
+    title: { absolute: brandedTitle(s.meta.title) },
     description: s.meta.description,
     keywords: s.meta.keywords,
     alternates: { canonical: `/solutions/${s.slug}` },
@@ -61,14 +59,12 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SolutionHero s={s} />
       <SolutionShift s={s} />
-      <SolutionDemo s={s} />
-      <SolutionSteps s={s} />
       <SolutionCapabilities s={s} />
+      <SolutionFlow s={s} />
       <SolutionCode s={s} />
-      <SolutionTasks s={s} />
-      <SolutionRelated s={s} />
-      <SolutionFAQ s={s} />
-      <FinalCTA />
+      <FeaturedResources />
+      <SiteFAQ items={s.faqs} />
+      <SiteCTA />
     </>
   );
 }

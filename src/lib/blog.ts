@@ -5,6 +5,9 @@ import { Marked } from "marked";
 
 export const SITE_URL = "https://www.phanera.com";
 
+/** Adds the brand to a page title only while the result still fits in a search result. */
+export const brandedTitle = (title: string) => (title.length <= 55 ? `${title} | Phanera` : title);
+
 /** Blog posts are Markdown files with simple `key: value` frontmatter in content/blog. */
 const BLOG_DIR = path.join(process.cwd(), "content", "blog");
 

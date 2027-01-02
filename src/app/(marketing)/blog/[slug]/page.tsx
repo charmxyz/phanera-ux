@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAllPosts, getPost, getPostSlugs, SITE_URL } from "@/lib/blog";
+import { brandedTitle, getAllPosts, getPost, getPostSlugs, SITE_URL } from "@/lib/blog";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPostDate } from "../format";
 import { CopyCodeButtons } from "./copy-code";
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const post = getPost(slug);
   if (!post) return {};
   return {
-    title: { absolute: `${post.title} | Phanera` },
+    title: { absolute: brandedTitle(post.title) },
     description: post.description,
     keywords: post.keyword ? [post.keyword] : undefined,
     alternates: { canonical: `/blog/${post.slug}` },
@@ -123,7 +123,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             prioritised usability findings in minutes. Free for your first 5 tests, no card needed.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/#start" className={buttonVariants()}>Run a free test</Link>
+            <Link href="/login" className={buttonVariants()}>Run a free test</Link>
             <Link href="/pricing" className={buttonVariants({ variant: "outline" })}>See pricing</Link>
           </div>
         </aside>

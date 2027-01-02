@@ -1,45 +1,48 @@
 import type { Metadata } from "next";
+import { Backdrop } from "@/components/landing/site/scene";
 import Link from "next/link";
-import { ArrowRightIcon, CodeXmlIcon, ServerIcon, SquareKanbanIcon } from "lucide-react";
-import { VoxelSculpture } from "@/components/voxel/voxel-sculpture";
-import { ExploreForm } from "@/components/landing/explore-form";
-import {
-  AgentReadiness, FAQ, FinalCTA, Findings, HowItWorks, Personas, Pricing, SectionHeading, SessionEvidence, CustomInstructions, SessionReplaySection,
-} from "@/components/landing/sections";
+import { BrainIcon, CodeXmlIcon, EyeIcon, GlobeIcon, ServerIcon, SquareKanbanIcon, WrenchIcon } from "@/components/pixel-icons";
+import { AgentReadiness, CustomInstructions, FAQS, Findings, HowItWorks, Personas, SectionHeading, SessionEvidence, SessionReplaySection } from "@/components/landing/sections";
+import { PlatformDiagram } from "@/components/landing/site/platform-diagram";
+import { Reveal } from "@/components/landing/site/motion";
+import { Accent, FeaturedResources, START_HREF, SiteCTA, SiteFAQ, SplitIntro, ToneCards } from "@/components/landing/site/site-sections";
 
 export const metadata: Metadata = {
   title: "Product: AI personas, usability tests and findings",
-  description: "How Phanera works: AI personas attempt real tasks on your website in a real browser, then every session becomes a replay, a user journey and prioritised findings.",
+  description: "How Phanera works: AI personas attempt real tasks on your website in a real browser, then you get replays, user journeys and prioritised findings.",
   alternates: { canonical: "/product" },
 };
 
+const DIFFERENCE = [
+  { icon: GlobeIcon, title: "A real browser, your real site", body: "Personas click, type and scroll on live pages, on desktop and mobile. Nothing to install." },
+  { icon: BrainIcon, title: "People, not prompts", body: "Each one has a goal, habits and a limit to their patience. They don't all get stuck in the same place." },
+  { icon: EyeIcon, title: "Every claim has proof", body: "An independent review checks each session, and every finding links to the step where it happened." },
+  { icon: WrenchIcon, title: "Ready to act on", body: "High, medium and low, each with a suggested fix and a link you can share." },
+];
+
 const INTEGRATIONS = [
   { icon: SquareKanbanIcon, href: "/jira", name: "Jira", body: "Run tests from Jira, file findings as work items, and re-test them when they're done.", cta: "Set up Jira" },
-  { icon: CodeXmlIcon, href: "/docs/api", name: "REST API", body: "Start tests and read findings from your own scripts and CI.", cta: "Read the API docs" },
-  { icon: ServerIcon, href: "/self-host", name: "Self-hosting", body: "Open source under MIT. Run it on your own servers with your own Claude API key.", cta: "Self-host Phanera" },
+  { icon: CodeXmlIcon, href: "/docs/api", name: "REST API", body: "Start tests and read findings from your own scripts and CI.", cta: "Read the docs" },
+  { icon: ServerIcon, href: "/self-host", name: "Self-hosting", body: "Open source under MIT. Run it on your own servers with your own Claude API key.", cta: "Self-host" },
 ];
 
 function Integrations() {
   return (
-    <section id="integrations" className="scroll-mt-16 py-24">
+    <section id="integrations" className="scroll-mt-16 bg-brand-cream pt-16 pb-32 sm:pt-24 sm:pb-52">
       <div className="container-marketing">
-        <SectionHeading eyebrow="Integrations" title="Fits the way your team ships.">
-          Start tests where you already work and send findings where they get fixed.
-        </SectionHeading>
-        <div className="grid gap-4 md:grid-cols-3">
-          {INTEGRATIONS.map((i) => (
-            <Link key={i.href} href={i.href} className="group flex flex-col rounded-2xl border border-border bg-card p-6 transition-colors hover:border-foreground/30">
-              <span className="mb-5 inline-flex size-9 items-center justify-center rounded-lg border border-border bg-background">
-                <i.icon className="size-4" />
-              </span>
-              <p className="font-medium">{i.name}</p>
-              <p className="mt-1.5 text-sm text-pretty text-muted-foreground">{i.body}</p>
-              <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-medium">
-                {i.cta} <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </Link>
+        <SectionHeading eyebrow="Integrations" title={<>Fits the way <Accent>your team ships.</Accent></>} />
+        <ul className="grid gap-5 md:grid-cols-3">
+          {INTEGRATIONS.map((x, i) => (
+            <Reveal as="li" key={x.href} i={i} className="h-full">
+              <div className="flex h-full flex-col rounded-[32px] border border-brand-sky p-8 transition-[background-color,box-shadow] duration-500 hover:bg-white hover:shadow-[inset_0_0_24px_0_rgb(128_174_255/0.4)]">
+                <x.icon className="size-9 text-brand" aria-hidden />
+                <h3 className="mt-8 text-2xl tracking-[-0.02em]">{x.name}</h3>
+                <p className="mt-2 mb-7 text-pretty">{x.body}</p>
+                <Link href={x.href} className="btn-soft btn-sm mt-auto self-start">{x.cta}</Link>
+              </div>
+            </Reveal>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
@@ -48,37 +51,31 @@ function Integrations() {
 export default function ProductPage() {
   return (
     <>
-      <section className="relative isolate overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#0000000a_1px,transparent_1px),linear-gradient(to_bottom,#0000000a_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_45%_60%_at_75%_50%,black_20%,transparent_100%)]"
-        />
-        <div className="container-marketing grid items-center gap-4 pt-12 sm:pt-20 lg:min-h-[80vh] lg:grid-cols-[1fr_1.1fr] lg:py-16">
-          <div className="max-w-[560px]">
-            <p className="mb-6 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Product</p>
-            <h1 className="text-[2.6rem] leading-[1.02] font-medium tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.25rem]">
-              AI personas that test your website for you.
-            </h1>
-            <p className="mt-6 max-w-[480px] text-pretty text-muted-foreground sm:text-lg">
-              Describe who your users are and what they need to do. Phanera sends AI personas through the task in a real browser, then turns every session into replays and prioritised findings.
-            </p>
-            <ExploreForm className="mt-9 max-w-lg" id="product-hero-url" />
-            <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>
-          </div>
-          <VoxelSculpture name="honeycomb" className="-mx-4 h-[46vh] min-h-[320px] sm:mx-0 lg:h-[620px]" />
+      <section className="relative bg-brand-cream">
+        <Backdrop name="platform" />
+        <div className="container-marketing relative py-16 text-center sm:py-24">
+          <Reveal><h1 className="mx-auto max-w-[860px] text-[2.6rem] leading-[1.1] tracking-[-0.035em] text-balance sm:text-6xl">The test panel <Accent>that never sleeps.</Accent></h1></Reveal>
+          <Reveal i={1}><p className="mx-auto mt-6 max-w-[600px] font-medium text-pretty sm:text-lg">Describe your users and what they need to do. Phanera sends AI personas through it in a real browser and brings back the evidence.</p></Reveal>
+          <Reveal i={2}><Link href={START_HREF} className="btn-glow mt-8">Start for free</Link></Reveal>
+          <PlatformDiagram />
         </div>
       </section>
-      <Personas id="personas" />
+      <SplitIntro eyebrow="The platform" title={<>From a URL <Accent>to a list of fixes.</Accent></>}>
+        <p>Paste your address and Phanera reads the site, suggests who is likely to use it and proposes tasks worth testing. Change any of it, then press run.</p>
+        <p className="mt-5">A few minutes later you have a replay of every session, the path each persona took, and the problems in order of how much they hurt.</p>
+      </SplitIntro>
+      <ToneCards eyebrow="The Phanera difference" title={<>Built to be believed, <Accent>not just read.</Accent></>} items={DIFFERENCE} />
       <HowItWorks />
+      <Personas id="personas" />
       <CustomInstructions />
       <SessionEvidence />
       <SessionReplaySection />
       <Findings />
       <AgentReadiness />
       <Integrations />
-      <Pricing />
-      <FAQ />
-      <FinalCTA />
+      <FeaturedResources />
+      <SiteFAQ items={FAQS.slice(0, 6)} />
+      <SiteCTA />
     </>
   );
 }

@@ -1,6 +1,6 @@
 ---
 title: "How to Test a Website on Mobile: Free Tools and a Checklist"
-description: "How to test your website on mobile, step by step: browser device mode, opening a local site on your phone, remote debugging, speed checks, emulators and device labs, plus a copyable mobile site test checklist."
+description: "How to test a website on mobile, step by step: browser device mode, your own phone, remote debugging, emulators and device labs, plus a checklist to copy."
 date: 2026-12-12
 keyword: "test website on mobile"
 readingTime: 10

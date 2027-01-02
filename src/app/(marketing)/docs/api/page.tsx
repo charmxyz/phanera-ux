@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/blog";
 import { CopyCodeButtons } from "../../blog/[slug]/copy-code";
 
 export const metadata: Metadata = {
-  title: "API reference",
+  title: "Usability testing API reference",
   description:
     "The Phanera REST API: add a website, run AI usability tests with personas, and read the findings from your own scripts, CI or tools.",
   alternates: { canonical: "/docs/api" },
@@ -45,7 +45,7 @@ export default function Page() {
   return (
     <article className="py-16 sm:py-24">
       <header className="container-reading">
-        <p className="mb-4 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Docs</p>
+        <p className="mb-4 text-[15px] font-medium">Docs</p>
         <h1 className="text-3xl leading-[1.08] font-medium tracking-[-0.03em] sm:text-[2.75rem]">API reference</h1>
         <p className="mt-6 text-lg text-muted-foreground">
           Add a website, run usability tests with AI personas, and read the findings from your own code.

@@ -1,6 +1,6 @@
 ---
 title: "Website Launch Checklist: How to Test a Website Before It Goes Live"
-description: "A website launch checklist for founders and small teams: how to test forms, emails, logins, payments, links, search settings, speed, mobile and security before launch, plus the checks to run on launch day and the week after."
+description: "A website launch checklist: how to test forms, emails, logins, payments, links, search settings, speed and security before you go live, and the week after."
 date: 2026-12-19
 keyword: "website launch checklist"
 readingTime: 11

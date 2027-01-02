@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { Hero, HowItWorks, Personas, SessionEvidence, CustomInstructions, SessionReplaySection, Findings, AgentReadiness, Pricing, FAQ, FAQS, FinalCTA } from "@/components/landing/sections";
+import { FAQS } from "@/components/landing/sections";
+import {
+  Hero, Problem, Introducing, BusinessValue, UseCases, Industries, ResearchSection, BlogSection, HomeFAQ,
+} from "@/components/landing/home/home-sections";
+import { SiteCTA } from "@/components/landing/site/site-sections";
 import { CookieBanner } from "@/components/landing/cookie-banner";
 import { SITE_URL } from "@/lib/blog";
 import { CONTACT_EMAIL, GITHUB_URL } from "@/lib/contact";
@@ -58,16 +62,15 @@ export default function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Hero />
-      <Personas />
-      <HowItWorks />
-      <CustomInstructions />
-      <SessionEvidence />
-      <SessionReplaySection />
-      <Findings />
-      <AgentReadiness />
-      <Pricing />
-      <FAQ />
-      <FinalCTA />
+      <Problem />
+      <Introducing />
+      <BusinessValue />
+      <UseCases />
+      <Industries />
+      <ResearchSection />
+      <BlogSection />
+      <HomeFAQ />
+      <SiteCTA />
       <CookieBanner />
     </>
   );

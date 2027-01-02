@@ -1,6 +1,6 @@
 ---
 title: "AI User Persona Testing: How to Run It and When to Trust It"
-description: "AI user persona testing has AI agents act as your user personas and attempt real tasks on your site. How to turn a persona into one an AI can test with, write tasks, read the results and check them."
+description: "AI user persona testing has AI agents act as your user personas on your live site. How to set one up, write tasks, read the results and check them."
 date: 2026-12-11
 keyword: "ai user persona testing"
 readingTime: 10

@@ -1,80 +1,32 @@
 import Link from "next/link";
-import { CheckIcon, ClipboardCheckIcon, FileSearchIcon, GlobeIcon, MousePointerClickIcon, NetworkIcon, ScanEyeIcon, ScanTextIcon, CodeXmlIcon, UsersIcon, TextCursorInputIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, FileSearchIcon, NetworkIcon, ScanTextIcon, CodeXmlIcon } from "@/components/pixel-icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { buttonVariants } from "@/components/ui/button";
 import { AntAvatar } from "@/components/ants/pixel-ant";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { AntMarch } from "./ants/ant-march";
 import { DashboardDemo } from "./demo/dashboard-demo";
 import { ReplayDemo, SessionDemo } from "./demo/session-demo";
 import { FINDINGS, SEV_DOT, personaSeed } from "./demo/shop-session";
-import { HeroFlower } from "./flower/hero-flower";
-import { ExploreForm } from "./explore-form";
+import { Reveal } from "./site/motion";
+import { Accent, Eyebrow, H2 } from "./site/site-sections";
 import { cn } from "@/lib/utils";
 
-export function SectionHeading({ eyebrow, icon: Icon, title, children }: { eyebrow?: string; icon?: LucideIcon; title: string; children?: React.ReactNode }) {
+export function SectionHeading({ eyebrow, title, children }: { eyebrow?: string; title: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="mx-auto mb-12 max-w-[720px] text-center">
-      {eyebrow && (
-        <p className="mb-4 flex items-center justify-center gap-2 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
-          {Icon && <Icon className="size-3.5" />}
-          {eyebrow}
-        </p>
-      )}
-      <h2 className="text-3xl leading-[1.05] font-medium tracking-[-0.03em] text-balance sm:text-5xl">{title}</h2>
-      {children && <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">{children}</p>}
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------- Hero */
-export function Hero() {
-  return (
-    <section id="start" className="relative isolate flex min-h-[90vh] flex-col overflow-hidden bg-background text-foreground lg:justify-center">
-      <div className="container-marketing relative z-10 pt-12 pb-0 sm:pt-24 lg:py-28">
-        <div className="max-w-[540px]">
-          <p className="mb-6 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Phanera · AI user research</p>
-          <h1 className="text-[2.6rem] leading-[1.02] font-medium tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem]">
-            See your product through your users&apos; eyes.
-          </h1>
-          <p className="mt-6 max-w-[460px] text-pretty text-muted-foreground sm:text-lg">
-            AI personas explore your website and attempt real tasks, so you can see what works, what doesn&apos;t, and what to improve, in minutes.
-          </p>
-          <ExploreForm className="mt-9 max-w-lg" id="hero-url" />
-          <p className="mt-3 text-xs text-muted-foreground">Free for your first 5 usability tests. No card needed.</p>
-          <a
-            href="https://www.producthunt.com/products/phanera?embed=true&utm_source=badge-top-post-topic-badge&utm_medium=badge&utm_campaign=badge-phanera"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-block"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Phanera - Open-source AI personas that usability test your website | Product Hunt"
-              width={250}
-              height={54}
-              src="https://api.producthunt.com/widgets/embed-image/v1/top-post-topic-badge.svg?post_id=1338878&theme=light&period=weekly&topic_id=93&t=1796735795288"
-            />
-          </a>
-        </div>
-      </div>
-      <div className="relative -mt-8 h-[52vh] min-h-[340px] w-full lg:absolute lg:mt-0 lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[64%]">
-        <HeroFlower />
-      </div>
-      {/* Let the stem and leaves dissolve into the next section instead of being cut off. */}
-      <div aria-hidden className="fade-edge-b pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-40" />
-    </section>
+    <Reveal className="mx-auto mb-12 max-w-[760px] text-center">
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h2 className={cn(H2, "mt-4")}>{title}</h2>
+      {children && <p className="mx-auto mt-5 max-w-[640px] text-pretty sm:text-lg">{children}</p>}
+    </Reveal>
   );
 }
 
 /* --------------------------------------------------------- How it works */
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-16 py-24">
+    <section id="how-it-works" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="How it works" icon={MousePointerClickIcon} title="Watch AI personas test your product.">
+        <SectionHeading eyebrow="How it works" title={<>Watch AI personas <Accent>test your product.</Accent></>}>
           Persona-based testing, automated: each AI persona navigates your website in a real browser, interacting with pages and attempting to complete tasks.
         </SectionHeading>
         <DashboardDemo />
@@ -94,9 +46,9 @@ const EXAMPLE_PERSONAS = [
 
 export function Personas({ id = "product" }: { id?: string }) {
   return (
-    <section id={id} className="scroll-mt-16 py-24">
+    <section id={id} className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="AI personas" icon={UsersIcon} title="Different AI personas. Different perspectives.">
+        <SectionHeading eyebrow="AI personas" title={<>Different personas. <Accent>Different perspectives.</Accent></>}>
           Generate synthetic user personas with different motivations and behaviours, and watch them attempt the same task on your website.
         </SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -128,12 +80,12 @@ export function Personas({ id = "product" }: { id?: string }) {
 /* ------------------------------------------------------ Session evidence */
 export function SessionEvidence() {
   return (
-    <section id="journeys" className="scroll-mt-16 py-24">
+    <section id="journeys" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="User journeys" icon={NetworkIcon} title="Understand what works and what doesn&apos;t.">
+        <SectionHeading eyebrow="User journeys" title={<>Understand what works <Accent>and what doesn&apos;t.</Accent></>}>
           Review user journeys, screenshots, task outcomes and the issues that affected each experience.
         </SectionHeading>
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-[1200px]">
           <SessionDemo />
           <p className="mt-4 text-center text-xs text-muted-foreground">One persona&apos;s session from the test above. Screenshots are of the mock store.</p>
         </div>
@@ -145,12 +97,12 @@ export function SessionEvidence() {
 /* --------------------------------------------------------- Session replay */
 export function SessionReplaySection() {
   return (
-    <section id="replays" className="scroll-mt-16 py-24">
+    <section id="replays" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="Session replays" icon={ScanEyeIcon} title="See every step, as they saw it.">
+        <SectionHeading eyebrow="Session replays" title={<>See every step, <Accent>as they saw it.</Accent></>}>
           Step through each session with the screenshot, the action taken and the persona&apos;s reasoning at every step.
         </SectionHeading>
-        <div className="mx-auto max-w-5xl rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <div className="mx-auto max-w-[1200px] rounded-2xl border border-border bg-card p-4 sm:p-6">
           <ReplayDemo />
         </div>
       </div>
@@ -167,12 +119,12 @@ export function CustomInstructions() {
     { a: "Click", t: "Reorder" },
   ];
   return (
-    <section id="custom-instructions" className="scroll-mt-16 py-24">
+    <section id="custom-instructions" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="Custom instructions" icon={TextCursorInputIcon} title="Test what's behind the login.">
+        <SectionHeading eyebrow="Custom instructions" title={<>Test what&apos;s <Accent>behind the login.</Accent></>}>
           Give personas a test account, form details or exact steps, in your own words.
         </SectionHeading>
-        <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
+        <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium">You write</p>
@@ -210,14 +162,14 @@ const BOARD = (["Low", "Medium", "High"] as const).map((sev) => ({ label: sev, d
 
 export function Findings() {
   return (
-    <section id="findings" className="scroll-mt-16 py-24">
+    <section id="findings" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing">
-        <SectionHeading eyebrow="Usability findings" icon={ClipboardCheckIcon} title="Turn usability findings into improvements.">
+        <SectionHeading eyebrow="Usability findings" title={<>Turn findings <Accent>into improvements.</Accent></>}>
           Get prioritised usability findings, supporting evidence and suggested fixes in one shareable report.
         </SectionHeading>
-        <div className="mx-auto grid max-w-5xl gap-3 md:grid-cols-3">
+        <div className="mx-auto grid max-w-[1200px] gap-3 md:grid-cols-3">
           {BOARD.map((col) => (
-            <div key={col.label} className="flex flex-col gap-2.5 rounded-2xl bg-[#f6f6f7] p-3">
+            <div key={col.label} className="flex flex-col gap-2.5 rounded-2xl bg-brand-mist p-3">
               <div className="flex items-center gap-2 px-1 text-sm">
                 <span className={cn("size-2 rounded-full", col.dot)} />
                 <span className="font-medium">{col.label}</span>
@@ -249,19 +201,19 @@ export function AgentReadiness() {
     { icon: ScanTextIcon, t: "Do they get you right?", d: "Whether they describe your product accurately." },
   ];
   return (
-    <section id="ai-accessibility" className="scroll-mt-16 py-24">
+    <section id="ai-accessibility" className="scroll-mt-16 py-16 sm:py-24">
       <div className="container-marketing grid items-center gap-12 lg:grid-cols-2">
         <div>
-          <p className="mb-4 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">AI accessibility</p>
-          <h2 className="text-3xl leading-[1.05] font-medium tracking-[-0.03em] text-balance sm:text-5xl">Ready for AI assistants too.</h2>
-          <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">
+          <p className="mb-4 text-[15px] font-medium">AI accessibility</p>
+          <h2 className={H2}>Ready for <Accent>AI assistants too.</Accent></h2>
+          <p className="mt-5 text-pretty sm:text-lg">
             More buyers now ask ChatGPT and other assistants about products. Phanera checks whether those assistants can find, read and use your pages.
           </p>
         </div>
         <div className="grid gap-2">
           {items.map((i) => (
             <div key={i.t} className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
-              <i.icon className="mt-0.5 size-4 text-primary" />
+              <i.icon className="mt-0.5 size-[18px] text-primary" />
               <div><p className="text-sm font-medium">{i.t}</p><p className="text-sm text-muted-foreground">{i.d}</p></div>
             </div>
           ))}
@@ -274,64 +226,49 @@ export function AgentReadiness() {
 /* ---------------------------------------------------------------- Pricing */
 const TIERS = [
   {
-    name: "Free", price: "£0", period: "/month", cta: "Start for free", href: "/#start", available: true,
+    name: "Free", price: "£0", period: "/month", cta: "Start for free", href: "/login",
     features: ["5 usability tests", "Up to 3 AI personas per test", "10 pages per website analysis", "Usability findings", "Shareable report"],
   },
   {
-    name: "Startup", price: "£25", period: "/month", cta: "Upgrade", href: "/dashboard/settings#billing", available: true, highlight: true,
-    features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Custom instructions: logins, forms and exact steps", "Screenshots of every step", "Pay by card or PayPal"],
+    name: "Startup", was: "£50", off: "50% off", price: "£25", period: "/month", cta: "Upgrade", href: "/dashboard/settings#billing", highlight: true,
+    features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Custom instructions: logins, forms and exact steps", "Screenshots of every step"],
   },
   {
-    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: `mailto:${CONTACT_EMAIL}`, available: true,
+    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: `mailto:${CONTACT_EMAIL}`,
     features: ["Higher usage limits", "Custom deployment requirements", "Advanced integrations", "Team features"],
   },
 ];
 
 export function Pricing({ heading = true }: { heading?: boolean }) {
   return (
-    <section id="pricing" className="scroll-mt-16 py-24">
+    <section id="pricing" className={cn("scroll-mt-16 bg-brand-cream pb-28 sm:pb-48", heading ? "pt-20 sm:pt-24" : "pt-4")}>
       <div className="container-marketing">
-        {heading && <SectionHeading eyebrow="Pricing" title="Start free. Scale when you're ready." />}
-        <div className="grid gap-4 lg:grid-cols-3">
-          {TIERS.map((t) => (
-            <Card
-              key={t.name}
-              className={cn(
-                "gap-6",
-                t.highlight && "relative isolate overflow-hidden shadow-xl ring-2 ring-primary lg:-my-4 lg:py-10",
-              )}
-            >
-              {t.highlight && (
-                <>
-                  {/* A colony at work in the top corner: same voxel ants as the final CTA, faded out before the price and features. */}
-                  <div aria-hidden className="bg-studio absolute inset-0 -z-10" />
-                  <AntMarch className="-z-10 [mask-image:radial-gradient(ellipse_75%_48%_at_100%_0%,black_35%,transparent_100%)]" />
-                </>
-              )}
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className={cn(t.highlight && "text-lg")}>{t.name}</CardTitle>
-                  {!t.available && <Badge variant="secondary">Coming soon</Badge>}
-                  {t.highlight && <Badge>Most popular</Badge>}
+        {heading && <SectionHeading eyebrow="Pricing" title={<>Start free. <Accent>Scale when you&apos;re ready.</Accent></>} />}
+        <ul className="grid items-stretch gap-5 lg:grid-cols-3">
+          {TIERS.map((t, i) => (
+            <Reveal as="li" key={t.name} i={i} className="h-full">
+              <div className={cn("flex h-full flex-col rounded-[40px] p-8 sm:p-10", t.highlight ? "on-dark bg-brand-plum text-white" : "bg-brand-mist")}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-2xl tracking-[-0.02em]">{t.name}</h3>
+                  {t.highlight && <span className="rounded-full border border-white/40 px-3 py-1 text-sm">Most popular</span>}
                 </div>
-                <p className="mt-2">
-                  <span className={cn("font-semibold tracking-tight", t.highlight ? "text-5xl" : "text-3xl")}>{t.price}</span>
-                  <span className="text-muted-foreground">{t.period}</span>
+                <p className="mt-6">
+                  <span className={cn("text-6xl tracking-[-0.05em]", t.highlight ? "text-brand-lime" : "text-brand")}>{t.price}</span>
+                  <span className="ml-1 opacity-80">{t.period}</span>
+                  {t.was && <span className="ml-3 inline-flex items-center gap-2 align-[0.5em] text-lg"><s className="opacity-65"><span className="sr-only">Was </span>{t.was}</s><span className="rounded-full bg-brand-lime px-2.5 py-0.5 text-sm text-brand-ink">{t.off}</span></span>}
                 </p>
-              </CardHeader>
-              <CardContent className="grid gap-6">
-                <ul className="grid gap-2 text-sm">
-                  {t.features.map((f) => <li key={f} className="flex gap-2"><CheckIcon className={cn("mt-0.5 size-4 shrink-0", t.highlight ? "text-primary" : "text-muted-foreground")} />{f}</li>)}
+                <ul className={cn("my-8 grid border-t", t.highlight ? "border-white/25" : "border-brand-sky/60")}>
+                  {t.features.map((f) => (
+                    <li key={f} className={cn("flex gap-3 border-b py-3 text-[15px]", t.highlight ? "border-white/25" : "border-brand-sky/60")}>
+                      <CheckIcon className={cn("mt-0.5 size-[18px] shrink-0", t.highlight ? "text-brand-lime" : "text-brand")} aria-hidden />{f}
+                    </li>
+                  ))}
                 </ul>
-                {t.href ? (
-                  <Link href={t.href} className={buttonVariants({ variant: t.highlight ? "default" : "secondary", size: "lg" })}>{t.cta}</Link>
-                ) : (
-                  <span className={buttonVariants({ variant: "outline", size: "lg", className: "pointer-events-none opacity-60" })} aria-disabled>{t.cta}</span>
-                )}
-              </CardContent>
-            </Card>
+                <Link href={t.href} className={cn("mt-auto self-start", t.highlight ? "btn-glow bg-white!" : "btn-soft")}>{t.cta}</Link>
+              </div>
+            </Reveal>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
@@ -350,40 +287,3 @@ export const FAQS = [
   ["How long does a usability test take?", "Usually a few minutes. You can follow each AI persona live while it works."],
   ["How much does Phanera cost?", "The Free plan includes 5 usability tests with up to 3 AI personas each. The Startup plan is £25/month for 10 usability tests a month with up to 10 AI personas each, paid by card or PayPal and cancellable anytime."],
 ];
-
-export function FAQ() {
-  return (
-    <section className="py-24">
-      <div className="container-reading">
-        <SectionHeading eyebrow="FAQ" title="AI usability testing, answered." />
-        <Accordion className="w-full">
-          {FAQS.map(([q, a]) => (
-            <AccordionItem key={q} value={q}>
-              <AccordionTrigger className="text-left text-base">{q}</AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">{a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-    </section>
-  );
-}
-
-/* -------------------------------------------------------------- Final CTA */
-export function FinalCTA() {
-  return (
-    <section className="relative isolate flex min-h-[640px] items-center overflow-hidden py-28">
-      <AntMarch className="-z-10 [mask-image:radial-gradient(ellipse_36%_42%_at_50%_52%,transparent_45%,black_100%)]" />
-      {/* Ants walk in and out of soft fog at the section edges rather than being clipped. */}
-      <div aria-hidden className="fade-edge-t pointer-events-none absolute inset-x-0 top-0 -z-10 h-28" />
-      <div aria-hidden className="fade-edge-b pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-28" />
-      <div className="container-reading flex flex-col items-center text-center">
-        <p className="mb-5 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase">Get started</p>
-        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] text-balance sm:text-5xl">Start your first usability test.</h2>
-        <p className="mt-5 text-muted-foreground sm:text-lg">Enter your URL and get research insights in minutes.</p>
-        <ExploreForm className="mt-9 max-w-xl" id="cta-url" />
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground"><GlobeIcon className="size-3" /> Public websites only</p>
-      </div>
-    </section>
-  );
-}

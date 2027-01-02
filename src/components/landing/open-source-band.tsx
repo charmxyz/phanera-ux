@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "@/components/pixel-icons";
 import { GithubMark } from "@/components/brand/github-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { GITHUB_URL } from "@/lib/contact";
@@ -21,7 +21,7 @@ export function OpenSourceBand() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/self-host" className={buttonVariants({ className: "gap-1.5" })}>
-            Self-hosting <ArrowRightIcon className="size-4" />
+            Self-hosting <ArrowRightIcon className="size-[18px]" />
           </Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "gap-1.5" })}>
             <GithubMark className="size-4" /> GitHub

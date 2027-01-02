@@ -154,7 +154,7 @@ Stripe is optional and works the same way: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID
 |---|---|
 | AI | Claude (Anthropic) through the official `@anthropic-ai/sdk` |
 | Web app | Next.js 16 (App Router, Server Actions), React 19, TypeScript |
-| UI | Tailwind CSS v4, shadcn/ui on Base UI, lucide icons |
+| UI | Tailwind CSS v4, shadcn/ui on Base UI, lucide and pixelarticons icons |
 | 3D and visuals | three.js, React Three Fiber (voxel flower, voxel browser, ant colony), React Flow (user-journey graphs) |
 | Database, auth, storage | Supabase: Postgres with row-level security, magic-link auth, private screenshot storage |
 | Browser automation | Playwright (`playwright-core`) driving headless Chromium |

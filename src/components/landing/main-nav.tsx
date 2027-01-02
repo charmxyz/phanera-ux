@@ -2,133 +2,50 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRightIcon, ArrowUpRightIcon, BookOpenIcon, ChevronDownIcon, CodeXmlIcon, FileTextIcon, FlaskConicalIcon, LayoutListIcon,
-  MenuIcon, NetworkIcon, PlayIcon, RefreshCwIcon, ScanTextIcon, ServerIcon, Share2Icon, SquareKanbanIcon, UsersIcon, type LucideIcon,
-} from "lucide-react";
-import { GithubMark } from "@/components/brand/github-mark";
+import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon, MenuIcon, PlusIcon, XIcon } from "@/components/pixel-icons";
 import { Logo } from "@/components/brand/logo";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { artSrc } from "@/lib/art";
-import { ArtTile } from "./art-tile";
-import type { NavColumn, NavIcon, NavItem, NavMenu } from "./nav-data";
+import type { NavItem, NavMenu } from "./nav-data";
+import { Scene } from "./site/scene";
 import { cn } from "@/lib/utils";
 
-
-const ICONS: Record<NavIcon, LucideIcon | typeof GithubMark> = {
-  personas: UsersIcon,
-  tests: FlaskConicalIcon,
-  findings: LayoutListIcon,
-  journeys: NetworkIcon,
-  replays: PlayIcon,
-  ai: ScanTextIcon,
-  retest: RefreshCwIcon,
-  report: Share2Icon,
-  api: CodeXmlIcon,
-  jira: SquareKanbanIcon,
-  server: ServerIcon,
-  github: GithubMark,
-  book: BookOpenIcon,
-  template: FileTextIcon,
-  file: FileTextIcon,
-};
-
-/** Internal links use next/link; external ones open in a new tab. */
-function NavLink({ item, className, children, onNavigate, onHover }: { item: NavItem; className?: string; children: ReactNode; onNavigate?: () => void; onHover?: () => void }) {
-  if (item.external)
-    return (
-      <a href={item.href} target="_blank" rel="noreferrer" className={className} onClick={onNavigate} onMouseEnter={onHover} onFocus={onHover}>
-        {children}
-      </a>
-    );
-  return (
-    <Link href={item.href} className={className} onClick={onNavigate} onMouseEnter={onHover} onFocus={onHover}>
-      {children}
-    </Link>
-  );
-}
-
-function Column({ column, onNavigate, onHover }: { column: NavColumn; onNavigate: () => void; onHover: (item: NavItem) => void }) {
-  return (
-    <div className="flex h-full flex-col">
-      <p className="mb-5 text-sm font-medium text-muted-foreground">{column.title}</p>
-      <ul className={cn("grid", column.size === "lg" ? "gap-6" : column.size === "md" ? "gap-x-8 gap-y-5" : "gap-3.5", column.wide && "sm:grid-cols-2")}>
-        {column.items.map((item) => {
-          const Icon = item.icon ? ICONS[item.icon] : null;
-          return (
-            <li key={item.href + item.label}>
-              <NavLink item={item} onNavigate={onNavigate} onHover={() => onHover(item)} className="group block rounded-md outline-offset-4">
-                {column.size === "lg" ? (
-                  <>
-                    <span className="block text-[1.75rem] leading-tight font-medium tracking-[-0.02em] transition-colors group-hover:text-muted-foreground">{item.label}</span>
-                    {item.blurb && <span className="mt-1 block text-sm text-muted-foreground">{item.blurb}</span>}
-                  </>
-                ) : column.size === "md" ? (
-                  <>
-                    <span className="block text-[15px] font-medium transition-colors group-hover:text-muted-foreground">{item.label}</span>
-                    {item.blurb && <span className="mt-0.5 block text-sm text-muted-foreground">{item.blurb}</span>}
-                  </>
-                ) : (
-                  <span className="inline-flex items-center gap-2.5 text-[15px] transition-colors group-hover:text-muted-foreground">
-                    {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
-                    {item.label}
-                    {item.external && <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />}
-                  </span>
-                )}
-              </NavLink>
-            </li>
-          );
-        })}
-      </ul>
-      {column.more && (
-        <NavLink item={column.more} onNavigate={onNavigate} className="group mt-auto inline-flex items-center gap-1.5 pt-8 text-[15px] font-medium">
-          {column.more.label} <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-        </NavLink>
-      )}
-    </div>
-  );
-}
-
-/** Columns of links, plus picture cards: the menu's features, or whichever item with art was hovered last. */
 function MenuPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void }) {
-  const features = menu.features ?? (menu.feature ? [menu.feature] : []);
-  const firstWithArt = menu.columns.flatMap((c) => c.items).find((i) => i.art);
-  const [hovered, setHovered] = useState<NavItem | undefined>(features.length ? undefined : firstWithArt);
-  const cards = hovered?.art ? [{ href: hovered.href, art: hovered.art, eyebrow: hovered.label, title: hovered.blurb ?? hovered.label }] : features;
-  const SPAN = { 2: "lg:col-span-2", 3: "lg:col-span-3", 4: "lg:col-span-4", 5: "lg:col-span-5" } as const;
-  const spans = menu.columns.map((c) => SPAN[c.span ?? (c.wide ? 5 : c.size === "lg" ? 4 : 2)]);
+  const [scene, setScene] = useState(menu.scene);
   return (
-    <div className="grid gap-10 lg:grid-cols-12">
-      {menu.columns.map((c, i) => (
-        <div key={c.title} className={spans[i]}>
-          <Column column={c} onNavigate={onNavigate} onHover={(item) => item.art && setHovered(item)} />
+    <div className={cn("grid gap-8 rounded-[32px] bg-white p-4 shadow-[0_24px_60px_-20px_rgb(10_0_80/0.35)]", menu.overview ? "grid-cols-[1.25fr_1fr_1fr] xl:grid-cols-[340px_1fr_1fr_360px]" : "grid-cols-[1fr_1fr_360px] pl-8 xl:grid-cols-[1fr_1fr_480px]")}>
+      {menu.overview && <Link href={menu.overview.href} onClick={onNavigate} className="group flex min-h-[270px] flex-col rounded-[22px] bg-brand-mist p-7 outline-offset-4 transition-colors duration-300 hover:bg-brand-sky/50">
+        <span className="flex items-center justify-between text-[2.25rem] leading-none tracking-[-0.035em] text-brand-ink">{menu.overview.label}<ArrowRightIcon className="size-6 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden /></span>
+        <span className="mt-auto text-[17px] leading-snug text-pretty">{menu.overview.blurb}</span>
+      </Link>}
+      {menu.columns.map((c) => (
+        <div key={c.title} className="py-5">
+          <p className="mb-3 text-sm text-muted-foreground">{c.title}</p>
+          <ul className="grid gap-3 border-l border-brand-sky pl-4">
+            {c.items.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} onClick={onNavigate} onMouseEnter={() => item.scene && setScene(item.scene)} onFocus={() => item.scene && setScene(item.scene)} className="rounded-md text-[17px] font-medium outline-offset-4">
+                  <span className="link-grow">{item.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
-      {cards.map((card, i) => (
-        <Link
-          key={card.href}
-          href={card.href}
-          onClick={onNavigate}
-          className={cn("group hidden flex-col gap-3 lg:col-span-3 lg:flex", i === 0 && (cards.length === 2 ? "lg:col-start-7" : "lg:col-start-10"))}
-        >
-          <ArtTile src={artSrc(card.art)} className="aspect-[4/3]" />
-          <span className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">{card.eyebrow}</span>
-          <span className="text-[15px] leading-snug font-medium text-pretty">
-            {card.title} <ArrowRightIcon className="inline size-4 align-[-3px] transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </Link>
-      ))}
+      <div aria-hidden className={cn("relative isolate hidden min-h-[270px] overflow-hidden rounded-[22px]", menu.overview ? "xl:block" : "lg:block")}>
+        <span key={scene} className="absolute inset-0 -z-10 animate-in overflow-hidden duration-500 fade-in"><Scene name={scene} size="sm" /></span>
+      </div>
     </div>
   );
 }
 
 const triggerClass = "inline-flex h-9 items-center gap-1 rounded-full px-4 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNode }) {
+export function MainNav({ menus, links, actions }: { menus: NavMenu[]; links: NavItem[]; actions: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const panelId = useId();
   const headerRef = useRef<HTMLElement>(null);
 
@@ -167,6 +84,12 @@ export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNo
     };
   }, [open]);
   useEffect(() => cancelClose, []);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   const all = menus.map((m) => m.label);
   const active = menus.find((m) => m.label === open);
@@ -176,9 +99,10 @@ export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNo
       ref={headerRef}
       onMouseLeave={scheduleClose}
       onMouseEnter={cancelClose}
-      className={cn("sticky top-0 z-40 border-b transition-colors", open ? "border-border bg-background" : "border-border/60 bg-background/80 backdrop-blur")}
+      className="sticky top-0 z-40"
     >
-      <div className="container-marketing flex h-16 items-center gap-8">
+      <div data-bar data-scrolled={scrolled} className={cn("text-foreground transition-colors duration-500", scrolled ? "bg-white/90 backdrop-blur" : "bg-brand-cream")}>
+      <div className="container-marketing flex h-16 items-center gap-6">
         <Logo />
         <nav className="hidden items-center lg:flex" aria-label="Main">
           {all.map((label) => (
@@ -190,26 +114,27 @@ export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNo
               aria-controls={panelId}
               onMouseEnter={() => show(label)}
               onClick={() => (open === label ? close() : show(label))}
-              className={cn(triggerClass, open === label ? "bg-muted text-foreground" : "text-foreground/80 hover:text-foreground")}
+              className={cn(triggerClass, open === label ? "bg-brand-sky text-brand-ink" : "text-foreground hover:bg-brand-sky/25")}
             >
-              {label}
+              {label}<PlusIcon aria-hidden className={cn("size-[18px] transition-transform duration-300", open === label && "rotate-45")} />
             </button>
           ))}
-          <Link href="/company" onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground/80 hover:text-foreground")}>
-            Company
-          </Link>
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} onMouseEnter={scheduleClose} className={cn(triggerClass, "text-foreground hover:bg-brand-sky/25")}>
+              {l.label}
+            </Link>
+          ))}
         </nav>
         <div className="ml-auto hidden items-center lg:flex">{actions}</div>
-        <MobileNav menus={menus} />
+        <MobileNav menus={menus} links={links} />
+      </div>
       </div>
 
-      {open && (
-        <div id={panelId} role="region" aria-label={open} className="absolute inset-x-0 top-full border-b border-border bg-background shadow-[0_24px_48px_-24px_rgb(0_0_0/0.12)] animate-in fade-in slide-in-from-top-1 duration-200">
-          {active && (
-            <div className="container-marketing py-10">
-              <MenuPanel key={active.label} menu={active} onNavigate={close} />
-            </div>
-          )}
+      {active && (
+        <div id={panelId} role="region" aria-label={active.label} className="pointer-events-none absolute inset-x-0 top-full animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="container-marketing">
+            <div className="pointer-events-auto pt-2"><MenuPanel key={active.label} menu={active} onNavigate={close} /></div>
+          </div>
         </div>
       )}
     </header>
@@ -218,34 +143,36 @@ export function MainNav({ menus, actions }: { menus: NavMenu[]; actions: ReactNo
 
 const mobileLink = "flex items-center gap-1.5 py-1.5 text-[15px] no-underline!";
 
-function MobileNav({ menus }: { menus: NavMenu[] }) {
+function MobileNav({ menus, links }: { menus: NavMenu[]; links: NavItem[] }) {
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="ghost" size="icon" className="ml-auto lg:hidden" aria-label="Open menu" />}>
         <MenuIcon />
       </SheetTrigger>
-      <SheetContent side="right" className="w-[88vw] max-w-sm overflow-y-auto">
+      <SheetContent side="right" showCloseButton={false} className="w-[88vw] max-w-sm overflow-y-auto">
         <SheetHeader>
           <SheetTitle>Menu</SheetTitle>
+          <SheetClose render={<Button variant="ghost" size="icon" className="absolute top-3 right-3" aria-label="Close menu" />}><XIcon /></SheetClose>
         </SheetHeader>
         <nav className="px-4 pb-8" aria-label="Mobile">
           <Accordion className="w-full">
             {menus.map((m) => (
               <AccordionItem key={m.label} value={m.label}>
-                <AccordionTrigger className="text-base">{m.label}</AccordionTrigger>
+                <AccordionTrigger className="items-center text-base **:data-[slot=accordion-trigger-icon]:hidden!">{m.label}<ChevronDownIcon className="size-[18px] text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-180" /></AccordionTrigger>
                 <AccordionContent>
                   <div className="grid gap-5 pb-2">
+                    {m.overview && <SheetClose render={<Link href={m.overview.href} className="rounded-2xl bg-brand-mist px-4 py-3 text-lg text-brand-ink no-underline!" />}>{m.overview.label}</SheetClose>}
                     {m.columns.map((c) => (
                       <div key={c.title}>
                         <p className="mb-2 text-xs font-medium text-muted-foreground">{c.title}</p>
                         <ul className="grid gap-1">
-                          {[...c.items, ...(c.more ? [c.more] : [])].map((item) => (
+                          {c.items.map((item) => (
                             <li key={item.href + item.label}>
                               <SheetClose
                                 render={item.external ? <a href={item.href} target="_blank" rel="noreferrer" className={mobileLink} /> : <Link href={item.href} className={mobileLink} />}
                               >
                                 {item.label}
-                                {item.external && <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />}
+                                {item.external && <ArrowUpRightIcon className="size-[18px] text-muted-foreground" />}
                               </SheetClose>
                             </li>
                           ))}
@@ -257,12 +184,13 @@ function MobileNav({ menus }: { menus: NavMenu[] }) {
               </AccordionItem>
             ))}
           </Accordion>
-          <SheetClose render={<Link href="/company" className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
-            Company <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground" />
-          </SheetClose>
-          <div className="mt-6 grid gap-2">
-            <SheetClose render={<Link href="/login" className={buttonVariants({ variant: "outline", size: "lg" })} />}>Log in</SheetClose>
-            <SheetClose render={<Link href="/#start" className={buttonVariants({ size: "lg" })} />}>Get Started</SheetClose>
+          {links.map((l) => (
+            <SheetClose key={l.href} render={<Link href={l.href} className="flex items-center justify-between border-b py-4 text-base font-medium" />}>
+              {l.label} <ChevronDownIcon className="size-[18px] -rotate-90 text-muted-foreground" />
+            </SheetClose>
+          ))}
+          <div className="mt-6 grid">
+            <SheetClose render={<Link href="/login" className="btn-glow" />}>Start for free</SheetClose>
           </div>
         </nav>
       </SheetContent>

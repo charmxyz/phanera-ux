@@ -5,7 +5,7 @@ import {
   ArrowRightIcon, BotIcon, CheckIcon, ClipboardCheckIcon, CompassIcon, GlobeIcon, HistoryIcon, LayoutDashboardIcon,
   Loader2Icon, MonitorIcon, PencilIcon, PlusIcon, RefreshCwIcon, SettingsIcon, ShieldCheckIcon, SmartphoneIcon,
   TargetIcon, Trash2Icon, UsersIcon, AlertTriangleIcon,
-} from "lucide-react";
+} from "@/components/pixel-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,7 +13,6 @@ import { Progress } from "@/components/ui/progress";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AntAvatar, PixelAnt } from "@/components/ants/pixel-ant";
-import { AntMarch } from "@/components/landing/ants/ant-march";
 import { OutcomeLabel, StatusLabel } from "@/components/sessions/status";
 import type { Outcome } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -182,7 +181,7 @@ export function DashboardDemo({ className }: { className?: string }) {
   return (
     <div ref={rootRef} className={className}>
       <Stage t={t} still={still} />
-      <ol className="mx-auto mt-6 grid max-w-5xl gap-2 sm:grid-cols-3 sm:gap-4">
+      <ol className="mx-auto mt-6 grid max-w-[1200px] gap-2 sm:grid-cols-3 sm:gap-4">
         {DEMO_STEPS.map((s, i) => (
           <li key={s.t}>
             <button
@@ -195,7 +194,7 @@ export function DashboardDemo({ className }: { className?: string }) {
               )}
             >
               <span className="flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-background"><s.icon className="size-4" /></span>
+                <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-background"><s.icon className="size-[18px]" /></span>
                 <span className="font-medium">{s.t}</span>
               </span>
               <span className="text-sm text-pretty text-muted-foreground">{s.d}</span>
@@ -241,7 +240,7 @@ function Stage({ t, still }: { t: number; still: boolean }) {
       ref={boxRef}
       aria-hidden
       inert
-      className="relative mx-auto w-full max-w-5xl select-none"
+      className="relative mx-auto w-full max-w-[1200px] select-none"
       style={{ height: scale ? H * scale : undefined, aspectRatio: scale ? undefined : `${1280} / ${780}` }}
     >
       {scale > 0 && (
@@ -463,10 +462,10 @@ function SceneWizard({ t }: { t: number }) {
 
       <Step n={2} title="Goal" description="Let the agents explore the whole site on their own, or give them a specific task.">
         <div className="grid grid-cols-2 gap-3">
-          <ModeOption checked={!goalMode} icon={<CompassIcon className="size-4" />} title="Let agent explore" credits={3} badge="Recommended">
+          <ModeOption checked={!goalMode} icon={<CompassIcon className="size-[18px]" />} title="Let agent explore" credits={3} badge="Recommended">
             Agents roam the site freely and hunt for broken links, errors, dead ends and confusing content.
           </ModeOption>
-          <ModeOption checked={goalMode} pressed={pressed(t, T.clickMode)} icon={<TargetIcon className="size-4" />} title="Set a goal" credits={1} demo="mode-goal">
+          <ModeOption checked={goalMode} pressed={pressed(t, T.clickMode)} icon={<TargetIcon className="size-[18px]" />} title="Set a goal" credits={1} demo="mode-goal">
             Every persona attempts one task you choose, like finding pricing or signing up, and you learn whether they could do it.
           </ModeOption>
         </div>
@@ -516,7 +515,7 @@ function SceneWizard({ t }: { t: number }) {
                   <p className="truncate text-xs text-muted-foreground">{p.role}</p>
                 </div>
                 <span className="shrink-0 text-muted-foreground">
-                  {p.ai ? <BotIcon className="size-4" /> : p.device === "mobile" ? <SmartphoneIcon className="size-4" /> : <MonitorIcon className="size-4" />}
+                  {p.ai ? <BotIcon className="size-[18px]" /> : p.device === "mobile" ? <SmartphoneIcon className="size-[18px]" /> : <MonitorIcon className="size-[18px]" />}
                 </span>
               </div>
               <p className="line-clamp-4 text-sm break-words"><span className="text-muted-foreground">Motivation: </span>{p.goal}</p>
@@ -629,10 +628,6 @@ function SceneTest({ t }: { t: number }) {
             <CardAction><Button variant="outline" size="sm">Stop test</Button></CardAction>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {/* The colony at work, as on the real test page. */}
-            <div className="bg-studio relative isolate h-48 overflow-hidden rounded-lg border border-border">
-              <AntMarch className="[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]" />
-            </div>
             <Progress value={(done / PERSONAS.length) * 100} className="h-1.5" />
             <ul className="grid gap-2">
               {PERSONAS.map((p, i) => {

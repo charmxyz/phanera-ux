@@ -78,7 +78,7 @@ pnpm typecheck && pnpm lint && pnpm build
 
 | Concern | Location |
 |---|---|
-| Landing page, pixel ants + flower | `src/components/landing`, `src/components/ants` |
+| Marketing site ([guide](docs/MARKETING.md)) | `src/components/landing`, `src/app/(marketing)` |
 | Auth (magic link, intent preservation, callback) | `src/app/actions/auth.ts`, `src/lib/auth/intents.ts`, `src/app/auth/*`, `src/proxy.ts` |
 | Dashboard | `src/app/dashboard/*`, `src/components/dashboard` |
 | URL validation & SSRF protection | `src/lib/validation` |

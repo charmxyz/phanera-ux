@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Backdrop } from "@/components/landing/site/scene";
 import Link from "next/link";
-import { ArrowRightIcon, ArrowUpRightIcon, ClipboardCheckIcon, GlobeIcon, MonitorPlayIcon, ScanEyeIcon, ScanTextIcon, Share2Icon, UsersIcon, type LucideIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, ClipboardCheckIcon, GlobeIcon, MonitorPlayIcon, ScanEyeIcon, ScanTextIcon, Share2Icon, UsersIcon, type PixelIcon } from "@/components/pixel-icons";
 import { buttonVariants } from "@/components/ui/button";
 import { PixelAnt } from "@/components/ants/pixel-ant";
 import { GithubMark } from "@/components/brand/github-mark";
@@ -10,7 +11,7 @@ import { STARTUP_PRICE } from "@/lib/usage/plans";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Self-host Phanera",
+  title: { absolute: "Self-host Phanera: open-source AI usability testing" },
   description:
     "Phanera is open source. Run AI usability tests on your own servers with your own Claude API key: you pay for what you use, and nothing for the app.",
   alternates: { canonical: "/self-host" },
@@ -55,7 +56,7 @@ const STEPS = [
   { t: "Sign-ins and limits", d: "Choose who can sign in, then raise your own limits with one SQL line or edit them in code.", anchor: "6-sign-ins-and-limits" },
 ];
 
-const FEATURES: { icon: LucideIcon; t: string; d: string }[] = [
+const FEATURES: { icon: PixelIcon; t: string; d: string }[] = [
   { icon: GlobeIcon, t: "Website analysis", d: "Reads your pages, sitemap and navigation, and suggests user tasks worth testing." },
   { icon: UsersIcon, t: "AI personas", d: "Distinct goals, motivations and patience, including an AI assistant persona." },
   { icon: MonitorPlayIcon, t: "Real browsers", d: "Each persona clicks, scrolls and reads your live site in headless Chromium." },
@@ -65,7 +66,7 @@ const FEATURES: { icon: LucideIcon; t: string; d: string }[] = [
 ];
 
 function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("mb-4 font-mono text-[11px] tracking-[0.22em] text-muted-foreground uppercase", className)}>{children}</p>;
+  return <p className={cn("mb-4 text-[15px] font-medium", className)}>{children}</p>;
 }
 
 function Section({ id, eyebrow, title, intro, children }: { id: string; eyebrow: string; title: string; intro: React.ReactNode; children: React.ReactNode }) {
@@ -74,7 +75,7 @@ function Section({ id, eyebrow, title, intro, children }: { id: string; eyebrow:
       <div className="container-marketing">
         <div className="mb-10 max-w-[680px]">
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h2 className="text-3xl leading-[1.05] font-medium tracking-[-0.03em] text-balance sm:text-4xl">{title}</h2>
+          <h2 className="text-3xl leading-[1.15] tracking-[-0.025em] text-balance sm:text-4xl">{title}</h2>
           <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">{intro}</p>
         </div>
         {children}
@@ -96,11 +97,12 @@ export default function SelfHostPage() {
   return (
     <>
       {/* Hero. data-page hides the footer's self-hosting box on this page. */}
-      <section data-page="self-host" className="py-16 sm:py-24">
+      <section data-page="self-host" className="relative isolate bg-brand-cream py-16 sm:py-24">
+        <Backdrop name="corner" className="-z-10" />
         <div className="container-marketing grid items-center gap-12 lg:grid-cols-[1fr_420px]">
           <div className="max-w-[580px]">
             <Eyebrow>Open source, MIT</Eyebrow>
-            <h1 className="text-[2.6rem] leading-[1.02] font-medium tracking-[-0.035em] text-balance sm:text-6xl">Self-host Phanera</h1>
+            <h1 className="text-[2.6rem] leading-[1.1] tracking-[-0.03em] text-balance sm:text-6xl">Self-host Phanera</h1>
             <p className="mt-6 text-pretty text-muted-foreground sm:text-lg">
               Run AI usability tests on your own servers with your own Claude API key. You pay Anthropic and your hosts for what you use, and
               nothing for the app: no plan to pick, and limits you set yourself.
@@ -113,7 +115,7 @@ export default function SelfHostPage() {
             </div>
             <p className="mt-6 text-sm text-muted-foreground">
               Rather not run a server? phanera.com runs the same code for you, free for your first 5 usability tests.{" "}
-              <Link href="/#start" className="font-medium text-foreground underline underline-offset-4">Get started</Link>
+              <Link href="/login" className="font-medium text-foreground underline underline-offset-4">Get started</Link>
             </p>
           </div>
 
@@ -217,7 +219,7 @@ export default function SelfHostPage() {
                 <span className="flex-1 text-sm text-pretty text-muted-foreground">{s.d}</span>
                 <span className="inline-flex items-center gap-1 text-sm font-medium">
                   Read the step
-                  <ArrowUpRightIcon className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <ArrowUpRightIcon className="size-[18px] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </span>
               </a>
             </li>
@@ -230,7 +232,7 @@ export default function SelfHostPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.t} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
-              <f.icon className="mt-0.5 size-4 shrink-0 text-primary" />
+              <f.icon className="mt-0.5 size-[18px] shrink-0 text-primary" />
               <div>
                 <p className="font-medium">{f.t}</p>
                 <p className="mt-1 text-sm text-pretty text-muted-foreground">{f.d}</p>
@@ -256,8 +258,8 @@ export default function SelfHostPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/#start" className={buttonVariants({ size: "lg", className: "gap-2" })}>
-                Get started <ArrowRightIcon className="size-4" />
+              <Link href="/login" className={buttonVariants({ size: "lg", className: "gap-2" })}>
+                Get started <ArrowRightIcon className="size-[18px]" />
               </Link>
               <GuideButton variant="outline" />
             </div>

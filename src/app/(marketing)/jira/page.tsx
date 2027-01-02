@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
+import { Accent, CenterHero } from "@/components/landing/site/site-sections";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
-  title: "Phanera for Jira",
+  title: { absolute: "Phanera for Jira: AI usability tests in your backlog" },
   description: "Run AI usability tests from Jira, file the findings as work items, and re-test them when they're done.",
   alternates: { canonical: "/jira" },
 };
 
 export default function Page() {
   return (
-    <article className="py-16 sm:py-24">
-      <header className="container-reading">
-        <h1 className="text-3xl leading-[1.08] font-medium tracking-[-0.03em] sm:text-[2.75rem]">Phanera for Jira</h1>
-        <p className="mt-6 text-lg text-muted-foreground">
-          Run usability tests from Jira, turn the findings into work items, and re-test them when they&apos;re done.
-        </p>
-      </header>
+    <article className="pb-24">
+      <CenterHero eyebrow="Integrations" title={<>Phanera <Accent>for Jira</Accent></>}>
+        Run usability tests from Jira, turn the findings into work items, and re-test them when they&apos;re done.
+      </CenterHero>
       <div className="container-reading blog-prose mt-10">
         <h2>Before you start</h2>
         <ul>

@@ -1,0 +1,24 @@
+/** Terms on /glossary, in plain English. `more` links to the page that goes deeper. */
+export type Term = { id: string; term: string; text: string; more?: { href: string; label: string } };
+
+export const GLOSSARY: Term[] = [
+  { id: "ai-accessibility", term: "AI accessibility", text: "How easily AI assistants and agents can find, read and use a website. It depends on things like sitemaps, clear headings, labelled buttons and text that isn't locked inside images.", more: { href: "/solutions/ai-assistant-readiness", label: "AI assistant readiness" } },
+  { id: "ai-persona", term: "AI persona", text: "A synthetic user played by an AI model. It has a goal, a context, habits and a level of patience, and it makes decisions on your website from that point of view.", more: { href: "/blog/what-is-an-ai-persona", label: "What is an AI persona?" } },
+  { id: "ai-usability-testing", term: "AI usability testing", text: "Usability testing where AI personas attempt the tasks instead of recruited people. It's quick enough to run on every release, and works best alongside research with real users.", more: { href: "/blog/ai-usability-testing", label: "A guide to AI usability testing" } },
+  { id: "conversion-rate", term: "Conversion rate", text: "The share of visitors who do the thing you hoped for, such as signing up or buying. It tells you how many people got there, not why the others didn't.", more: { href: "/solutions/conversion-optimisation", label: "Conversion optimisation" } },
+  { id: "custom-instructions", term: "Custom instructions", text: "Notes you give Phanera's personas in your own words, such as a test account to log in with, form details to use, or steps to follow.", more: { href: "/blog/custom-instructions", label: "How custom instructions work" } },
+  { id: "finding", term: "Finding", text: "One usability problem, written up so someone can act on it: what happened, who it affected, how severe it is, the evidence and a suggested fix." },
+  { id: "friction", term: "Friction", text: "Anything that makes a task harder than it needs to be. An unclear label, a surprise cost and a form that loses your answers are all friction." },
+  { id: "llms-txt", term: "llms.txt", text: "A plain-text file at the root of a website that points AI assistants to its most useful pages. It's a proposed convention, not a formal standard." },
+  { id: "persona-based-testing", term: "Persona-based testing", text: "Testing a product from the point of view of specific user personas instead of one generic tester, so you can see which kinds of people succeed and which get stuck.", more: { href: "/blog/persona-based-testing", label: "Persona-based testing" } },
+  { id: "prototype-testing", term: "Prototype testing", text: "Putting an early version of a design in front of users, while changes are still cheap to make.", more: { href: "/solutions/prototype-testing", label: "Prototype testing" } },
+  { id: "re-test", term: "Re-test", text: "Running the same task again after a fix, with the personas who hit the problem, to check that it's gone." },
+  { id: "session-replay", term: "Session replay", text: "A step-by-step record of one visit. In Phanera, each step shows the screenshot, the action taken and the persona's reasoning." },
+  { id: "severity", term: "Severity", text: "How much a problem hurts the people who hit it. Phanera ranks findings as high, medium or low so you know what to fix first." },
+  { id: "synthetic-users", term: "Synthetic users", text: "Another name for AI-simulated users. Some only answer interview questions. Others, like Phanera's personas, use the product itself.", more: { href: "/blog/synthetic-users", label: "Synthetic users, explained" } },
+  { id: "task-success-rate", term: "Task success rate", text: "The share of participants who finish a task. It's the simplest usability measure, and usually the first one to look at.", more: { href: "/blog/usability-testing-metrics", label: "Usability testing metrics" } },
+  { id: "think-aloud", term: "Think-aloud", text: "A testing method where participants say what they're thinking as they work. It shows you the reason behind a click, as well as the click." },
+  { id: "usability-testing", term: "Usability testing", text: "Watching people attempt real tasks with your product to see where they struggle.", more: { href: "/blog/website-usability-testing", label: "Website usability testing" } },
+  { id: "user-journey", term: "User journey", text: "The path someone takes to get something done, including the pages they visit, the choices they make and the wrong turns." },
+  { id: "user-persona", term: "User persona", text: "A short profile of a typical user: who they are, what they want and what gets in their way.", more: { href: "/blog/what-is-a-user-persona", label: "What is a user persona?" } },
+];

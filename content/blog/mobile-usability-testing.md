@@ -1,6 +1,6 @@
 ---
 title: "Mobile Usability Testing: How to Test Your Site as Real Phone Users"
-description: "Mobile usability testing checks whether people can use your site on a phone, one-handed and on the move. What to test, five mobile personas to copy, a worked example and the mistakes to avoid."
+description: "Mobile usability testing checks whether people can use your site on a phone. What to test, five mobile personas to copy, a worked example and mistakes to avoid."
 date: 2026-12-01
 keyword: "mobile usability testing"
 readingTime: 10

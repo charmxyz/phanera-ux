@@ -1,6 +1,6 @@
 ---
 title: "Your Website Works. Do Visitors Believe It?"
-description: "A website credibility checklist for founders and small teams: the trust problems that make cautious visitors leave a site that has no broken links, from hidden pricing and missing company details to placeholder text, contradictions and pages AI assistants can't read."
+description: "A website credibility checklist for founders and small teams: hidden pricing, missing company details, placeholder text and other reasons visitors leave."
 date: 2026-12-05
 keyword: "website credibility checklist"
 readingTime: 10

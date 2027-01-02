@@ -41,6 +41,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-mist: var(--brand-mist);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-plum: var(--brand-plum);
+  --color-brand-coral: var(--brand-coral);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-pink: var(--brand-pink);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -77,6 +86,17 @@
   --chart-3: #71717a;
   --chart-4: #a1a1aa;
   --chart-5: #d4d4d8;
+  /* Marketing site palette. Change these to recolour the whole site. */
+  --brand: #543fed;
+  --brand-ink: #0a0050;
+  --brand-sky: #80aeff;
+  --brand-mist: #e9efff;
+  --brand-cream: #f7f6f3;
+  --brand-plum: #2d1b30;
+  --brand-coral: #ed693b;
+  --brand-lime: #d2ea47;
+  --brand-pink: #efb3e6;
+  --grad-accent: linear-gradient(to right in oklab, #fb3455 0%, #a09dff 100%);
   --radius: 0.625rem;
   --sidebar: #eaeaec;
   --sidebar-foreground: #111114;
@@ -97,6 +117,57 @@ body:has([data-surface="white"]) {
   --sidebar-accent: #efeff1;
   --sidebar-border: #ececee;
 }
+
+/* Marketing pages: brand-coloured actions. On body, so dialogs and sheets match. */
+body:has([data-site="marketing"]) {
+  --primary: var(--brand);
+  --foreground: #0c0c0c;
+  --muted-foreground: #4b4a57;
+  --ring: var(--brand);
+}
+
+/* Marketing type: light, ink-coloured headings. */
+[data-site="marketing"] :is(h1, h2, h3) { color: var(--brand-ink); }
+[data-site="marketing"] .on-dark :is(h1, h2, h3), [data-site="marketing"] :is(h1, h2, h3).on-dark { color: inherit; }
+.accent-text {
+  background: var(--grad-accent);
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Buttons: a pill with a soft inner glow that spreads on hover, and a flat pill. */
+.btn-glow, .btn-soft {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  border-radius: 18px; padding: 11px 20px; white-space: nowrap;
+  font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: 0.01em;
+  color: var(--brand-ink); outline: none;
+  transition: box-shadow 0.35s ease, background-color 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.btn-glow { --glow: var(--brand-sky); background: rgb(255 255 255 / 0.6); box-shadow: inset 0 0 10px 2px var(--glow), 0 6px 18px -8px rgb(84 63 237 / 0.35); }
+.btn-glow:hover { box-shadow: inset 0 0 20px 6px var(--glow), 0 10px 24px -8px rgb(84 63 237 / 0.5); transform: translateY(-2px); }
+.btn-soft { background: rgb(128 174 255 / 0.22); }
+.btn-soft:hover { background: rgb(128 174 255 / 0.42); transform: translateY(-2px); }
+.btn-glow:active, .btn-soft:active { transform: translateY(0) scale(0.98); }
+:is(.btn-glow, .btn-soft):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.on-dark .btn-soft { color: inherit; background: rgb(255 255 255 / 0.14); }
+.on-dark .btn-soft:hover { background: rgb(255 255 255 / 0.26); }
+.btn-sm { padding: 8px 15px; font-size: 14px; border-radius: 15px; }
+
+/* Underline that draws itself in from the left. */
+.link-grow { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.35s ease; }
+:is(a, button):hover > .link-grow, .link-grow:hover { background-size: 100% 1px; }
+
+/* Next keeps the last page in the document, hidden, after a client navigation: only a visible marker counts. */
+/* The header sits on the home hero's gradient, then turns plum once the page scrolls. */
+body:has([data-hero="home"]:not([style*="display: none"], [style*="display: none"] *)) [data-bar] { --foreground: #fff; --muted-foreground: rgb(255 255 255 / 0.85); color: #fff; background: transparent; border-color: transparent; backdrop-filter: none; }
+body:has([data-hero="home"]:not([style*="display: none"], [style*="display: none"] *)) [data-bar]:is([data-scrolled="true"], [data-open="true"]) { background: var(--brand-plum); }
+body:has([data-hero="home"]:not([style*="display: none"], [style*="display: none"] *)) [data-bar] .btn-glow { color: #fff; background: rgb(255 255 255 / 0.1); --glow: rgb(255 255 255 / 0.6); }
+body:has([data-hero="home"]:not([style*="display: none"], [style*="display: none"] *)) [data-bar] .btn-soft { color: #fff; background: rgb(255 255 255 / 0.2); }
+
+/* The contact page already has the form. */
+body:has([data-page="contact"]:not([style*="display: none"], [style*="display: none"] *)) [data-footer-contact] { display: none; }
 
 /* Soft studio glow behind the voxel scenes. It always falls off to the page
    background, so sections meet without visible edges. */
@@ -134,7 +205,7 @@ body:has([data-surface="white"]) {
 }
 @layer utilities {
   .container-marketing {
-    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[1328px] px-4 sm:px-6;
   }
   .container-reading {
     @apply mx-auto w-full max-w-[720px] px-4 sm:px-6;

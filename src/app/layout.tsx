@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     "Phanera is AI usability testing with personalised user personas. AI personas attempt real tasks on your website and show what to fix, in minutes. Start free.",
   applicationName: "Phanera",
   openGraph: { type: "website", siteName: "Phanera", locale: "en_GB" },
-  twitter: { card: "summary" },
+  twitter: { card: "summary_large_image" },
   // ChatGPT business profile ownership check.
   other: { "business-profile-verification": "AutYD7W9WGMuQK74Gze1OoWOjJGTNHSaDklV7Fq7IfU" },
 };

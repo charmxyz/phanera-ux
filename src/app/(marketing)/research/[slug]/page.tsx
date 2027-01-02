@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowUpRightIcon, DownloadIcon } from "lucide-react";
+import { ArrowUpRightIcon, DownloadIcon } from "@/components/pixel-icons";
 import { ArtTile } from "@/components/landing/art-tile";
 import { buttonVariants } from "@/components/ui/button";
 import { artSrc } from "@/lib/art";
-import { SITE_URL } from "@/lib/blog";
+import { brandedTitle, SITE_URL } from "@/lib/blog";
 import { formatPaperDate, getPaper, PAPERS, type Paper } from "@/lib/research";
 import { CopyCodeButtons } from "../../blog/[slug]/copy-code";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/research/[slug]">
   const paper = getPaper(slug);
   if (!paper) return {};
   return {
-    title: { absolute: `${paper.title} | Phanera Research` },
+    title: { absolute: brandedTitle(paper.title) },
     description: paper.summary,
     alternates: { canonical: `/research/${paper.slug}` },
     openGraph: {
@@ -178,7 +178,7 @@ async function PaperBody({ params }: { params: PageProps<"/research/[slug]">["pa
         </a>
       </div>
 
-      <ArtTile src={artSrc(paper.art)} className="mt-10 aspect-[16/9]" priority />
+      <ArtTile size="lg" src={artSrc(paper.art)} className="mt-10 aspect-[16/9]" priority />
       {paper.chart && <RecallChart chart={paper.chart} />}
 
       <section className="mt-12" aria-labelledby="findings">

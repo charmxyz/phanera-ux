@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { AlertTriangleIcon, CheckIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckIcon } from "@/components/pixel-icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AntAvatar } from "@/components/ants/pixel-ant";
@@ -33,7 +33,7 @@ export function SessionDemo() {
             <ul className="grid gap-2">
               {POINTS.map((p) => (
                 <li key={p.t} className="flex gap-2.5 text-sm leading-snug">
-                  {p.ok ? <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> : <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-warning" />}
+                  {p.ok ? <CheckIcon className="mt-0.5 size-[18px] shrink-0 text-muted-foreground" /> : <AlertTriangleIcon className="mt-0.5 size-[18px] shrink-0 text-warning" />}
                   {p.t}
                 </li>
               ))}

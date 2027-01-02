@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { Accent, CenterHero, SiteCTA } from "@/components/landing/site/site-sections";
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "@/components/pixel-icons";
 import { ArtTile } from "@/components/landing/art-tile";
 import { artSrc } from "@/lib/art";
 import { formatPaperDate, PAPERS, type Paper } from "@/lib/research";
 
 export const metadata: Metadata = {
-  title: "Research",
-  description: "Studies on AI agents and usability testing, with open code and data.",
+  title: "Research on AI personas and usability testing",
+  description: "Original studies on how well AI personas and AI agents find usability problems, published with open code and data so you can check the results.",
   alternates: { canonical: "/research" },
 };
 
@@ -15,7 +16,7 @@ function Tags({ paper }: { paper: Paper }) {
   return (
     <div className="flex flex-wrap gap-2">
       {paper.tags.map((t) => (
-        <span key={t} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+        <span key={t} className="rounded-full bg-white px-3 py-1 text-xs text-muted-foreground">
           {t}
         </span>
       ))}
@@ -28,17 +29,17 @@ function FeaturedPaper({ paper }: { paper: Paper }) {
   return (
     <Link
       href={`/research/${paper.slug}`}
-      className="group grid overflow-hidden rounded-3xl border border-border bg-card transition-colors hover:border-foreground/30 lg:grid-cols-2"
+      className="group grid overflow-hidden rounded-[40px] bg-brand-mist lg:grid-cols-2"
     >
-      <ArtTile src={artSrc(paper.art)} className="aspect-[4/3] rounded-none lg:aspect-auto lg:min-h-[520px]" priority />
+      <ArtTile size="lg" src={artSrc(paper.art)} className="aspect-[4/3] rounded-none lg:aspect-auto lg:min-h-[520px]" priority />
       <div className="flex flex-col p-6 sm:p-10">
         <Tags paper={paper} />
         <h2 className="mt-6 text-3xl leading-[1.1] font-medium tracking-[-0.03em] text-balance sm:text-4xl">{paper.title}</h2>
         <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">{paper.summary}</p>
-        <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-border pt-6">
+        <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-brand-sky/60 pt-6">
           {paper.findings.map((f) => (
             <div key={f.stat}>
-              <dt className="text-2xl font-medium tracking-[-0.02em] sm:text-3xl">{f.stat}</dt>
+              <dt className="text-2xl text-brand tracking-[-0.02em] sm:text-3xl">{f.stat}</dt>
               <dd className="mt-1 text-sm text-muted-foreground">{f.label}</dd>
             </div>
           ))}
@@ -48,7 +49,7 @@ function FeaturedPaper({ paper }: { paper: Paper }) {
             <time dateTime={paper.date}>{formatPaperDate(paper.date)}</time> · {paper.status}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
-            Read the paper <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+            Read the paper <ArrowRightIcon className="size-[18px] transition-transform group-hover:translate-x-0.5" />
           </span>
         </div>
       </div>
@@ -59,11 +60,9 @@ function FeaturedPaper({ paper }: { paper: Paper }) {
 export default function ResearchIndex() {
   const [latest, ...older] = PAPERS;
   return (
-    <div className="container-marketing py-16 sm:py-24">
-      <div className="max-w-[720px]">
-        <h1 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] sm:text-6xl">Research</h1>
-        <p className="mt-4 text-pretty text-muted-foreground sm:text-lg">Studies on AI agents and usability testing. Every paper comes with its code and data.</p>
-      </div>
+    <>
+      <CenterHero eyebrow="Research" title={<>We test our own claims <Accent>in the open.</Accent></>}>Studies on AI agents and usability testing. Every paper comes with its code and data.</CenterHero>
+    <div className="container-marketing pt-6 pb-36 sm:pb-44">
 
       <div className="mt-12">
         <FeaturedPaper paper={latest} />
@@ -92,5 +91,7 @@ export default function ResearchIndex() {
         </section>
       )}
     </div>
+      <SiteCTA />
+    </>
   );
 }

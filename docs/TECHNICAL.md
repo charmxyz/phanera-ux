@@ -470,9 +470,8 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
 |---|---|
 | `/` and the other public pages | Marketing site, listed in [MARKETING.md](MARKETING.md) |
 | `/login` | Magic-link sign-in |
-| `/dashboard` | Overview, recent tests |
+| `/dashboard` | The board: every finding as a card. `?website=<id>` filters it |
 | `/dashboard/new` | Test wizard: website → goal → personas → review |
-| `/dashboard/board` | Kanban board of every finding |
 | `/dashboard/websites`, `/dashboard/websites/[id]` | Websites and discovery results |
 | `/dashboard/tests` | Test history |
 | `/dashboard/tests/[id]` | One-page report (live progress card with Stop while running) |

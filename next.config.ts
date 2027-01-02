@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     "/sitemap.xml": ["./content/blog/**/*"],
     "/llms.txt": ["./content/blog/**/*"],
   },
+  // The board had its own page for its first day.
+  redirects: async () => [{ source: "/dashboard/board", destination: "/dashboard", permanent: false }],
   turbopack: {
     rules: {
       "*.css": {

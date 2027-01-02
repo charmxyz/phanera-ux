@@ -129,7 +129,7 @@ export default async function TestPage({ params }: PageProps<"/dashboard/tests/[
       )}
 
       <ReportBody test={test} personas={personas} sessions={sessions} findings={findings} eventsBySession={eventsBySession} urls={urls} active={active}
-        findingsAction={<Link href={`/dashboard/board?website=${website.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}><SquareKanbanIcon /> Track on the board</Link>}
+        findingsAction={<Link href={`/dashboard?website=${website.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}><SquareKanbanIcon /> Track on the board</Link>}
       >
         <ReportSection id="readiness" title="AI accessibility" description="How easily AI assistants can find and understand this website. Measured from your pages; interpreted by AI.">
           <div className="grid gap-4 lg:grid-cols-2">

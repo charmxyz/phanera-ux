@@ -9,7 +9,7 @@ import type { BoardCardRow, BoardColumnRow, BoardFieldRow, BoardPriority, Findin
 import type { Result } from "@/lib/services/websites";
 
 /**
- * The board (/dashboard/board). Same contract as the other services: user id in, ownership
+ * The board (/dashboard). Same contract as the other services: user id in, ownership
  * checked here (every query is scoped to the user), Result out.
  */
 type Db = ReturnType<typeof createAdminClient>;

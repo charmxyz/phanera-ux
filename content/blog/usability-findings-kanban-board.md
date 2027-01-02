@@ -7,11 +7,11 @@ keyword: "usability testing kanban board"
 
 A usability test is only useful if something gets fixed afterwards. Too often the report is read once, everyone agrees with it, and the problems are still there a month later.
 
-So Phanera now has a **board**. Every finding from every test becomes a card, and you move it from **To do** to **In progress** to **Done**. It's available on every plan, including [Free](/pricing).
+So your Phanera dashboard is now a **board**. Every finding from every test becomes a card, and you move it from **To do** to **In progress** to **Done**. It's available on every plan, including [Free](/pricing).
 
 ## How it works
 
-Run a test. When it finishes, open **Board** in the dashboard and the findings are already in To do, with the most severe ones from that test first. There's nothing to export or copy.
+Run a test. When it finishes, open your dashboard and the findings are already in To do, with the most severe ones from that test first. There's nothing to export or copy.
 
 If you've run tests before, their findings are on the board too.
 

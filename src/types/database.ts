@@ -214,6 +214,51 @@ export type ContactMessageRow = {
   consent_to_contact: boolean;
 };
 
+export type BoardPriority = "urgent" | "high" | "medium" | "low" | "none";
+export type BoardFieldType = "text" | "number" | "date" | "checkbox" | "url";
+
+export type BoardColumnRow = {
+  id: string;
+  user_id: string;
+  /** Set on the starting columns only. */
+  key: string | null;
+  name: string;
+  position: number;
+  is_done: boolean;
+  created_at: string;
+};
+
+export type BoardFieldRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  type: BoardFieldType;
+  position: number;
+  created_at: string;
+};
+
+export type BoardCardRow = {
+  id: string;
+  user_id: string;
+  column_id: string;
+  /** Null for cards people add themselves. */
+  finding_id: string | null;
+  website_id: string | null;
+  title: string;
+  notes: string;
+  priority: BoardPriority;
+  owner: string | null;
+  due_date: string | null;
+  labels: string[];
+  /** Custom field values by field id. */
+  props: Json;
+  position: number;
+  completed_at: string | null;
+  removed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -234,6 +279,9 @@ export type Database = {
       api_keys: Table<ApiKeyRow, "user_id" | "name" | "key_hash" | "key_prefix">;
       api_requests: Table<ApiRequestRow, "method" | "path" | "status">;
       contact_messages: Table<ContactMessageRow, "full_name" | "email" | "message" | "consent_to_contact">;
+      board_columns: Table<BoardColumnRow, "user_id" | "name" | "position">;
+      board_fields: Table<BoardFieldRow, "user_id" | "name" | "type" | "position">;
+      board_cards: Table<BoardCardRow, "user_id" | "column_id" | "title" | "position">;
     };
     Views: { [_ in never]: never };
     Functions: {

@@ -1,5 +1,6 @@
 import { Verdict, type ReportSummary } from "@/components/report/verdict";
-import { IssueBoard, type Ticket } from "@/components/report/issue-board";
+import { IssueBoard } from "@/components/report/issue-board";
+import { toTickets } from "@/components/report/tickets";
 import { SessionDetail } from "@/components/report/session-detail";
 import { SessionSwitcher } from "@/components/report/session-switcher";
 import { AntAvatar } from "@/components/ants/pixel-ant";
@@ -12,7 +13,7 @@ import type { FindingRow, PersonaRow, SessionEventRow, SessionRow, TestRow } fro
  * Shared by the dashboard and the public share page.
  */
 export function ReportBody({
-  test, personas, sessions, findings, eventsBySession, urls, active = false, children,
+  test, personas, sessions, findings, eventsBySession, urls, active = false, findingsAction, children,
 }: {
   test: TestRow;
   personas: PersonaRow[];
@@ -21,6 +22,8 @@ export function ReportBody({
   eventsBySession: Map<string, SessionEventRow[]>;
   urls: Record<string, string>;
   active?: boolean;
+  /** Shown beside the findings heading (the link to the board on the dashboard). */
+  findingsAction?: React.ReactNode;
   /** Extra sections appended after Sessions (e.g. Agent readiness on the dashboard). */
   children?: React.ReactNode;
 }) {
@@ -70,7 +73,7 @@ export function ReportBody({
       </div>
 
       {/* ------------------------------------------------------------ Issues */}
-      <ReportSection id="issues" title="Usability findings" description="Prioritised by severity. Open a finding for the evidence and the recommended fix.">
+      <ReportSection id="issues" title="Usability findings" description="Prioritised by severity. Open a finding for the evidence and the recommended fix." action={tickets.length ? findingsAction : undefined}>
         {tickets.length ? (
           <IssueBoard tickets={tickets} personas={personas.map((p) => ({ name: p.name, role: p.role }))} />
         ) : (
@@ -98,12 +101,15 @@ export function ReportBody({
   );
 }
 
-export function ReportSection({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
+export function ReportSection({ id, title, description, action, children }: { id: string; title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={id} className="mt-12 grid scroll-mt-20 gap-6 border-t border-border pt-12 sm:mt-16 sm:pt-16">
-      <div className="grid gap-1.5">
-        <h2 className="text-3xl font-medium tracking-[-0.02em]">{title}</h2>
-        {description && <p className="text-muted-foreground">{description}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="grid gap-1.5">
+          <h2 className="text-3xl font-medium tracking-[-0.02em]">{title}</h2>
+          {description && <p className="text-muted-foreground">{description}</p>}
+        </div>
+        {action}
       </div>
       {children}
     </section>
@@ -117,84 +123,4 @@ function Count({ label, value, tone }: { label: string; value: number; tone?: st
       <dd className={`text-3xl font-semibold tabular-nums ${value ? (tone ?? "") : "text-muted-foreground/50"}`}>{value}</dd>
     </div>
   );
-}
-
-/** Findings → board tickets, each with the first evidence screenshot that exists. */
-function toTickets(
-  findings: FindingRow[],
-  sessions: SessionRow[],
-  personaById: Map<string, PersonaRow>,
-  eventsBySession: Map<string, SessionEventRow[]>,
-  urls: Record<string, string>,
-): Ticket[] {
-  return findings.map((f) => {
-    const evidence = (f.evidence as Ticket["evidence"] | null) ?? [];
-    let shot: Ticket["shot"] = null;
-    let reproduce: string[] | undefined;
-    for (const ev of evidence) {
-      if (ev.step == null || reproduce) continue;
-      const sess = sessions.find((s) => {
-        const name = personaById.get(s.persona_id)?.name;
-        return name && ev.persona.startsWith(name);
-      });
-      const steps = sess ? reproductionSteps(eventsBySession.get(sess.id) ?? [], ev.step, ev.note) : null;
-      if (steps) reproduce = steps;
-    }
-    for (const ev of evidence) {
-      if (ev.step == null || shot) continue;
-      const sess = sessions.find((s) => {
-        const name = personaById.get(s.persona_id)?.name;
-        return name && ev.persona.startsWith(name);
-      });
-      const e = sess && eventsBySession.get(sess.id)?.find((x) => x.step === ev.step && x.screenshot_path);
-      if (e?.screenshot_path && urls[e.screenshot_path]) shot = { url: urls[e.screenshot_path], caption: `${ev.persona} · step ${ev.step}` };
-    }
-    return {
-      id: f.id, severity: f.severity, title: f.title, description: f.description, category: f.category, confidence: f.confidence,
-      personas: f.impacted_personas, pageUrl: f.page_url, recommendation: f.recommendation, evidence, shot, reproduce,
-    };
-  });
-}
-
-/**
- * Steps to reproduce a finding: open the page the persona was on, repeat the actions it took
- * there (up to the evidence step), then what it saw. Earlier wandering around the site is left out.
- */
-function reproductionSteps(events: SessionEventRow[], step: number, observed: string): string[] | null {
-  const byStep = new Map(events.map((e) => [e.step, e]));
-  const target = byStep.get(step);
-  if (!target || step < 1) return null;
-  const pageOf = (n: number) => byStep.get(n - 1)?.url ?? null; // the page an action started on
-  const page = pageOf(step);
-  if (!page) return null;
-  // Carry back the scrolls and hovers that set up the action on the same page; earlier clicks
-  // there are usually unrelated, so they stop the walk.
-  let first = step;
-  while (first > 1 && step - first < 3 && pageOf(first - 1) === page && ["scroll_down", "scroll_up", "hover"].includes(byStep.get(first - 1)?.action ?? "")) first--;
-  const actions: string[] = [];
-  for (let n = first; n <= step; n++) {
-    const e = byStep.get(n);
-    const line = e && describeAction(e);
-    if (line) actions.push(line);
-  }
-  if (!actions.length) return null;
-  return [`Go to ${page}`, ...actions, `Observed: ${observed}`];
-}
-
-function describeAction(e: SessionEventRow): string | null {
-  const label = e.target?.match(/"(.*)"$/)?.[1] ?? e.target ?? "";
-  const kind = e.target?.match(/^(\w+) "/)?.[1];
-  const thing = kind === "a" ? "link" : kind === "button" ? "button" : kind === "input" || kind === "textarea" ? "field" : "";
-  const named = label ? (thing ? `the "${label}" ${thing}` : `"${label}"`) : "the element";
-  switch (e.action) {
-    case "click": return `Click ${named}`;
-    case "hover": return `Hover over ${named}`;
-    case "type": return `Type into ${named}`;
-    case "select": return `Choose an option in ${named}`;
-    case "scroll_down": return "Scroll down";
-    case "scroll_up": return "Scroll up";
-    case "go_back": return "Go back";
-    case "navigate": return `Go to ${e.target ?? e.url}`;
-    default: return null;
-  }
 }

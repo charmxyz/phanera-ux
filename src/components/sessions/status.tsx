@@ -1,6 +1,6 @@
 import { CheckCircle2Icon, CircleDashedIcon, Loader2Icon, XCircleIcon, AlertTriangleIcon, MinusCircleIcon, BanIcon, HelpCircleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Outcome } from "@/types/database";
+import type { Outcome, TestStatus } from "@/types/database";
 
 const OUTCOME: Record<Outcome, { label: string; className: string; Icon: typeof CheckCircle2Icon }> = {
   success: { label: "Task completed", className: "text-success", Icon: CheckCircle2Icon },
@@ -46,4 +46,4 @@ export function StatusLabel({ status, className }: { status: string; className?:
 }
 
 export const ACTIVE_DISCOVERY = ["queued", "fetching", "discovering", "extracting", "analysing"];
-export const ACTIVE_TEST = ["queued", "running", "evaluating"];
+export const ACTIVE_TEST: TestStatus[] = ["queued", "running", "evaluating"];

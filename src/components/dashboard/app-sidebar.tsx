@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HistoryIcon, LayoutDashboardIcon, GlobeIcon, PlusIcon, SettingsIcon, LogOutIcon } from "lucide-react";
+import { HistoryIcon, LayoutDashboardIcon, GlobeIcon, PlusIcon, SettingsIcon, LogOutIcon, SquareKanbanIcon } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -15,6 +15,7 @@ import type { CreditPackId } from "@/lib/usage/plans";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon, exact: true },
   { href: "/dashboard/new", label: "New usability test", icon: PlusIcon },
+  { href: "/dashboard/board", label: "Board", icon: SquareKanbanIcon },
   { href: "/dashboard/websites", label: "Websites", icon: GlobeIcon },
   { href: "/dashboard/tests", label: "Usability tests", icon: HistoryIcon },
   { href: "/dashboard/settings", label: "Settings", icon: SettingsIcon },

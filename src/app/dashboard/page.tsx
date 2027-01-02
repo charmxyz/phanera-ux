@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { DiscoveryUrlForm } from "@/components/dashboard/url-form";
 import { WebsiteCard } from "@/components/dashboard/website-card";
@@ -68,7 +68,10 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle className="text-sm">Recent usability findings</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-sm">Recent usability findings</CardTitle>
+                <CardAction><Link href="/dashboard/board" className="text-xs text-muted-foreground hover:text-foreground hover:underline">Open board</Link></CardAction>
+              </CardHeader>
               <CardContent className="grid gap-1">
                 {!findings?.length && <p className="text-sm text-muted-foreground">Usability findings appear here after a test completes.</p>}
                 {findings?.map((f) => (

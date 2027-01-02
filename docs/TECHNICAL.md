@@ -139,7 +139,7 @@ Key design decisions:
     │   ├── (marketing)/         # Public site (see docs/MARKETING.md)
     │   ├── login/               # Magic-link sign-in
     │   ├── auth/callback|signout
-    │   ├── dashboard/           # Authenticated app (websites, tests, sessions, settings)
+    │   ├── dashboard/           # Authenticated app (board, websites, tests, sessions, settings)
     │   │   └── billing/stripe|paypal/route.ts   # Return-from-checkout handlers
     │   ├── r/[token]/           # Public, view-only shared report
     │   ├── api/stripe/webhook   # Stripe webhook
@@ -346,6 +346,7 @@ Migrations in [supabase/migrations](../supabase/migrations), applied in filename
 | `20261106010000_test_share_links.sql` | `tests.share_token`, `tests.shared_at` |
 | `20261106020000_test_cancellation.sql` | `tests.cancel_requested_at` |
 | `20261106030000_test_heartbeat.sql` | `tests.heartbeat_at`, `tests.attempts` |
+| `20270102000000_board.sql` | `board_columns`, `board_fields`, `board_cards` |
 
 ### Tables
 
@@ -359,6 +360,9 @@ Migrations in [supabase/migrations](../supabase/migrations), applied in filename
 | `sessions` | One per persona run: `status` (`queued`/`running`/`completed`/`failed`), `outcome`, `duration_ms`, `action_count`, `current_activity`, `agent_summary`, `evaluation` (JSON), `error`, timestamps |
 | `session_events` | One per step: `step`, `action`, `target`, `url`, `result`, `reasoning`, `observation`, `screenshot_path`, `error`, `timestamp` |
 | `findings` | `title`, `description`, `category`, `severity`, `confidence`, `impacted_personas[]`, `page_url`, `evidence` (JSON: persona, step, note), `recommendation` |
+| `board_columns` | The board's columns: `name`, `position`, `is_done`, `key` (set on the three starting columns only) |
+| `board_fields` | Fields people add to their cards: `name`, `type` (`text`/`number`/`date`/`checkbox`/`url`), `position` |
+| `board_cards` | One per finding (`finding_id`, unique) or added by hand (null): `column_id`, `position`, `title`, `notes`, `priority`, `owner`, `due_date`, `labels[]`, `props` (custom values by field id), `completed_at`, `removed_at` |
 | `usage` | Ledger rows: `usage_type` (`test_run`, `discovery_scan`), `quantity`, optional `test_id` (used for refunds) |
 | `pending_auth_intents` | Hashed one-time tokens linking a URL typed before sign-in to the account after sign-in. Service role only (no policies) |
 
@@ -468,6 +472,7 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
 | `/login` | Magic-link sign-in |
 | `/dashboard` | Overview, recent tests |
 | `/dashboard/new` | Test wizard: website → goal → personas → review |
+| `/dashboard/board` | Kanban board of every finding |
 | `/dashboard/websites`, `/dashboard/websites/[id]` | Websites and discovery results |
 | `/dashboard/tests` | Test history |
 | `/dashboard/tests/[id]` | One-page report (live progress card with Stop while running) |
@@ -483,6 +488,18 @@ Set `plan = 'startup'` and `billing_provider = 'comp'` on a profile (SQL), or us
 2. **Issues board** (`IssueBoard`): Low / Medium / High columns (stacked High-first on narrow screens). Tickets open a Notion/Jira-style side panel with a breadcrumb, previous/next (arrow keys or j/k), properties (severity, category, confidence, affected personas, page), description, recommended fix, attachment screenshot and an evidence timeline.
 3. **Sessions:** one framed panel with persona tabs. `SessionDetail` shows the one-line verdict and key points, stats, collapsible reasoning and agent notes, the persona's motivation, website issues (test-run notes collapsed), the **journey graph** (React Flow: page visits as nodes, actions as edges, issues inline) and the **step replay** (screenshots and timeline).
 4. Dashboard only: **Agent readiness** (measured table and AI interpretation).
+
+### The board ([src/components/board](../src/components/board))
+
+One kanban per account. The rules are in [services/board.ts](../src/lib/services/board.ts) and [board/types.ts](../src/lib/board/types.ts).
+
+- **Findings arrive when the page is opened.** `loadBoardFor` creates the starting columns if there are none, and a card for every finding that doesn't have one. The worker knows nothing about the board.
+- **Removing a finding's card** sets `removed_at` and keeps the row, so the finding isn't added again. Cards added by hand are deleted.
+- **Order** is a number between the two neighbours. When there's no room left, the server renumbers the column.
+- **There is always an open column and a done column.** "Mark as done" moves a card to the first done one.
+- **The browser changes first, then saves,** and puts things back if saving fails. Nothing is revalidated.
+- **Reads that follow a write** in `loadBoardFor` use their own abort signal. Without it, React answers a repeated GET from memory during a render and the new rows are missing.
+- Before the migration is run, the page says the board is being set up.
 
 ### Design system
 
@@ -578,5 +595,5 @@ The full click-by-click setup is in [SETUP.md](../SETUP.md).
 - Public websites only: no localhost or private networks. Logged-in flows need custom instructions (Startup); no CAPTCHAs, two-step codes or sign-in through another site.
 - One browser engine (Chromium). "Mobile" is a phone-sized viewport with touch and an iPhone user agent, not a real device. No network throttling.
 - Personas are simulated and are not a substitute for research with real customers.
-- No team accounts, scheduled runs, CI integration or PDF export yet.
+- No team accounts (a board card's owner is only a name), scheduled runs, CI integration or PDF export yet.
 - The privacy and terms pages are placeholders.

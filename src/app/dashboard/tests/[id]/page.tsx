@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { SquareKanbanIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -15,6 +17,7 @@ import { TestGoal } from "@/components/report/test-goal";
 import { StopTestButton } from "@/components/dashboard/stop-test-button";
 import { STOP_GRACE_MS } from "@/lib/agents/stop";
 import { env } from "@/lib/env";
+import { cn } from "@/lib/utils";
 import { getTestBundle, requireSession, signedScreenshotUrls, formatDate } from "@/lib/dashboard/queries";
 import type { MeasuredReadiness } from "@/lib/discovery/crawl";
 import { MeasuredTable } from "@/components/dashboard/measured-table";
@@ -125,7 +128,9 @@ export default async function TestPage({ params }: PageProps<"/dashboard/tests/[
         </Card>
       )}
 
-      <ReportBody test={test} personas={personas} sessions={sessions} findings={findings} eventsBySession={eventsBySession} urls={urls} active={active}>
+      <ReportBody test={test} personas={personas} sessions={sessions} findings={findings} eventsBySession={eventsBySession} urls={urls} active={active}
+        findingsAction={<Link href={`/dashboard/board?website=${website.id}`} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}><SquareKanbanIcon /> Track on the board</Link>}
+      >
         <ReportSection id="readiness" title="AI accessibility" description="How easily AI assistants can find and understand this website. Measured from your pages; interpreted by AI.">
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="gap-0 py-0">

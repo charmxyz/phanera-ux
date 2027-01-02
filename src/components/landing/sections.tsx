@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { getOptionalUser } from "@/lib/auth/session";
 import { CheckIcon, FileSearchIcon, NetworkIcon, ScanTextIcon, CodeXmlIcon } from "@/components/pixel-icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AntAvatar } from "@/components/ants/pixel-ant";
-import { CONTACT_EMAIL } from "@/lib/contact";
 import { DashboardDemo } from "./demo/dashboard-demo";
 import { ReplayDemo, SessionDemo } from "./demo/session-demo";
 import { FINDINGS, SEV_DOT, personaSeed } from "./demo/shop-session";
@@ -230,14 +231,24 @@ const TIERS = [
     features: ["5 usability tests", "Up to 3 AI personas per test", "10 pages per website analysis", "Usability findings", "Shareable report"],
   },
   {
-    name: "Startup", was: "£50", off: "50% off", price: "£25", period: "/month", cta: "Upgrade", href: "/dashboard/settings#billing", highlight: true,
+    name: "Startup", was: "£50", off: "50% off", price: "£25", period: "/month", cta: "Sign up", href: "/login", highlight: true,
     features: ["10 usability tests every month", "Up to 10 AI personas per test", "50 pages per website analysis", "Longer sessions: 30 actions, 10 minutes per persona", "Custom instructions: logins, forms and exact steps", "Screenshots of every step"],
   },
   {
-    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: `mailto:${CONTACT_EMAIL}`,
+    name: "Enterprise", price: "Custom", period: "", cta: "Contact us", href: "/contact",
     features: ["Higher usage limits", "Custom deployment requirements", "Advanced integrations", "Team features"],
   },
 ];
+
+type Tier = (typeof TIERS)[number];
+
+const TierLink = ({ tier, signedIn = false }: { tier: Tier; signedIn?: boolean }) => (
+  <Link href={signedIn ? "/dashboard" : tier.href} className={cn("mt-auto self-start", tier.highlight ? "btn-glow bg-white!" : "btn-soft")}>{signedIn ? "Go to dashboard" : tier.cta}</Link>
+);
+
+async function SignUpLink({ tier }: { tier: Tier }) {
+  return <TierLink tier={tier} signedIn={Boolean(await getOptionalUser())} />;
+}
 
 export function Pricing({ heading = true }: { heading?: boolean }) {
   return (
@@ -264,7 +275,7 @@ export function Pricing({ heading = true }: { heading?: boolean }) {
                     </li>
                   ))}
                 </ul>
-                <Link href={t.href} className={cn("mt-auto self-start", t.highlight ? "btn-glow bg-white!" : "btn-soft")}>{t.cta}</Link>
+                {t.href === "/login" ? <Suspense fallback={<TierLink tier={t} />}><SignUpLink tier={t} /></Suspense> : <TierLink tier={t} />}
               </div>
             </Reveal>
           ))}

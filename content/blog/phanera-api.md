@@ -32,7 +32,7 @@ The [API reference](/docs/api) covers every endpoint with request and response e
 
 ## How it looks
 
-API access is on request: email [support@phanera.com](mailto:support@phanera.com?subject=Phanera%20API%20access) with what you'll use it for. Once it's on, create a key in Phanera under **Settings → API keys**, then:
+API access is on request: [contact us](/contact) with what you'll use it for. Once it's on, create a key in Phanera under **Settings → API keys**, then:
 
 ```bash
 curl -X POST https://www.phanera.com/api/v1/websites \
@@ -60,6 +60,6 @@ An API key acts as your account, so keep it on a server or in a CI secret, never
 
 ## Tell us what you need
 
-If there's an endpoint you're missing, email us at [support@phanera.com](mailto:support@phanera.com).
+If there's an endpoint you're missing, [contact us](/contact).
 
 AI personas don't replace research with real users. They do make it cheap to check a flow every time it changes, and the API lets that check run without anyone having to remember it.

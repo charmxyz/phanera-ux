@@ -33,7 +33,7 @@ export default function Page() {
         <h2>2. Your account</h2>
         <p>
           You must be at least 16 to use Phanera. You are responsible for keeping your sign-in secure and for everything
-          that happens in your account. Tell us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> if you think
+          that happens in your account. Tell us through our <Link href="/contact">contact form</Link> if you think
           someone else has accessed it.
         </p>
 
@@ -127,7 +127,7 @@ export default function Page() {
 
         <h2>15. Contact</h2>
         <p>
-          Questions about these terms: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          Questions about these terms: use our <Link href="/contact">contact form</Link> or write to {CONTACT_EMAIL}.
         </p>
       </div>
     </article>

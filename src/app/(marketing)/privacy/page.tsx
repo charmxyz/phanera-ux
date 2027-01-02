@@ -22,8 +22,8 @@ export default function Page() {
         <p>
           This policy explains what information Phanera (&quot;we&quot;, &quot;us&quot;) collects when you use
           phanera.com, the Phanera app and Phanera for Jira, why we collect it, and the choices you have. Phanera is
-          based in England. If anything here is unclear, email us at{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          based in England. If anything here is unclear, use our{" "}
+          <Link href="/contact">contact form</Link> or write to {CONTACT_EMAIL}.
         </p>
 
         <h2>Information we collect</h2>
@@ -193,8 +193,8 @@ export default function Page() {
           <li>Billing records: longer, when the law requires it.</li>
         </ul>
         <p>
-          We do not offer custom retention periods. To have specific tests or websites deleted sooner, email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          We do not offer custom retention periods. To have specific tests or websites deleted sooner, use our{" "}
+          <Link href="/contact">contact form</Link>.
         </p>
 
         <h2>Security</h2>
@@ -206,15 +206,15 @@ export default function Page() {
         </ul>
         <p>
           No system is perfectly secure, but we take reasonable steps to protect your data. If we learn of a breach that
-          affects your data, we will tell you without undue delay. To report a security issue, email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          affects your data, we will tell you without undue delay. To report a security issue, use our{" "}
+          <Link href="/contact">contact form</Link>.
         </p>
 
         <h2>Your rights</h2>
         <p>
           Depending on where you live, you may have the right to access, correct, delete or export your personal data,
-          to object to or restrict how we process it, and to withdraw consent. To use any of these rights, email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We will reply within one month. You can also complain
+          to object to or restrict how we process it, and to withdraw consent. To use any of these rights, use our{" "}
+          <Link href="/contact">contact form</Link> or write to {CONTACT_EMAIL}. We will reply within one month. You can also complain
           to the UK Information Commissioner&apos;s Office (ico.org.uk) or your local data protection authority.
         </p>
 
@@ -229,7 +229,7 @@ export default function Page() {
 
         <h2>Contact</h2>
         <p>
-          Questions or requests: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          Questions or requests: use our <Link href="/contact">contact form</Link> or write to {CONTACT_EMAIL}.
         </p>
       </div>
     </article>

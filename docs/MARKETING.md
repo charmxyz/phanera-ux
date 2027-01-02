@@ -32,6 +32,10 @@ Menus and footer links are in `src/components/landing/nav-data.ts`; the header i
 - The header has one button: *Start for free*, or *Dashboard* when signed in.
 - The bar above the header (the Startup offer) is in `site-header.tsx`. The struck-through price is `was` and `off` in `PLANS`. Change or remove both together.
 
+## Contact
+
+Every contact link goes to the form on `/contact` (also in the footer); don't add `mailto:` links. Messages are saved to the `contact_messages` table in Supabase. **Nothing sends an email when one arrives**, so check the table.
+
 ## Look
 
 - **Colours:** `--color-brand-*` in `src/app/globals.css`.

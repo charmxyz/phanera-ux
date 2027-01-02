@@ -33,7 +33,7 @@ export default function Page() {
   return (
     <>
       <CenterHero eyebrow="Integrations" title={<>Works where <Accent>your team works.</Accent></>}>
-        Connect with an API key from Settings → API keys. API access is on request: <a href="mailto:support@phanera.com?subject=Phanera%20API%20access" className="text-brand underline underline-offset-4">email support@phanera.com</a>.
+        Connect with an API key from Settings → API keys. API access is on request: <Link href="/contact" className="text-brand underline underline-offset-4">contact us</Link>.
       </CenterHero>
       <ul className="container-marketing grid gap-5 pt-4 pb-36 sm:grid-cols-2 sm:pb-44">
         {INTEGRATIONS.map((i, n) => (

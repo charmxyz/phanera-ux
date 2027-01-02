@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT_EMAIL } from "@/lib/contact";
 import { SITE_URL } from "@/lib/blog";
 import { CopyCodeButtons } from "../../blog/[slug]/copy-code";
 
@@ -78,7 +77,7 @@ export default function Page() {
 
         <h2 id="authentication">Authentication</h2>
         <p>
-          API access is on request: <a href="mailto:support@phanera.com?subject=Phanera%20API%20access">email support@phanera.com</a> with what you&apos;ll use it
+          API access is on request: <Link href="/contact">contact us</Link> with what you&apos;ll use it
           for, or use <strong>Request API access</strong> in <strong>Settings</strong>. Once it&apos;s on, create a key
           under <strong>Settings → API keys</strong>. It starts with <code>phn_</code> and is shown once. Send it as a
           bearer token:
@@ -463,7 +462,7 @@ if (critical + high > 0) process.exit(1);`}</Code>
 
         <h2 id="help">Help</h2>
         <p>
-          Questions or something missing? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          Questions or something missing? <Link href="/contact">Contact us</Link>.
         </p>
       </div>
       <CopyCodeButtons containerId="api-docs" />

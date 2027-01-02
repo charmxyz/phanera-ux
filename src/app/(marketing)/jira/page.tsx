@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Accent, CenterHero } from "@/components/landing/site/site-sections";
 import Link from "next/link";
-import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: { absolute: "Phanera for Jira: AI usability tests in your backlog" },
@@ -30,7 +29,7 @@ export default function Page() {
         <p>A Jira admin does this once for the whole site.</p>
         <ol>
           <li>
-            Ask for API access: <a href="mailto:support@phanera.com?subject=Phanera%20API%20access">email support@phanera.com</a>, or use{" "}
+            Ask for API access: <Link href="/contact">contact us</Link>, or use{" "}
             <strong>Request API access</strong> in Phanera&apos;s <strong>Settings</strong>.
           </li>
           <li>Once it&apos;s on, open <strong>Settings → API keys</strong> in Phanera and create a key.</li>
@@ -94,7 +93,7 @@ export default function Page() {
 
         <h2>Help</h2>
         <p>
-          Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          <Link href="/contact">Contact us</Link>.
         </p>
       </div>
     </article>

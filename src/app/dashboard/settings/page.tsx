@@ -59,7 +59,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
       {profile?.api_access || apiKeys.length > 0 ? (
         <ApiKeysCard initialKeys={apiKeys} />
       ) : (
-        <ApiAccessRequestCard accountEmail={user.email ?? ""} />
+        <ApiAccessRequestCard />
       )}
       <Card>
         <CardHeader><CardTitle className="text-sm">Session</CardTitle><CardDescription>Signing out revokes this session and clears its cookies.</CardDescription></CardHeader>

@@ -2,12 +2,9 @@ import { MailIcon } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { API_ACCESS_EMAIL } from "@/lib/api/keys";
 
 /** Shown in Settings instead of key management until the account has API access. */
-export function ApiAccessRequestCard({ accountEmail }: { accountEmail: string }) {
-  const body = `Hi,\n\nI'd like API access for my Phanera account (${accountEmail}).\n\nWhat I'll use it for:\n\n`;
-  const href = `mailto:${API_ACCESS_EMAIL}?subject=${encodeURIComponent("Phanera API access")}&body=${encodeURIComponent(body)}`;
+export function ApiAccessRequestCard() {
   return (
     <Card>
       <CardHeader>
@@ -19,9 +16,9 @@ export function ApiAccessRequestCard({ accountEmail }: { accountEmail: string })
         </CardDescription>
       </CardHeader>
       <CardContent className="text-sm">
-        <a href={href} className={buttonVariants({ variant: "outline", className: "gap-2" })}>
+        <Link href="/contact" className={buttonVariants({ variant: "outline", className: "gap-2" })}>
           <MailIcon /> Request API access
-        </a>
+        </Link>
       </CardContent>
     </Card>
   );
